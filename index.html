@@ -9,10 +9,13 @@
   <meta property="og:description" content="轻轻拆开礼物，看看我们共同的回忆。">
   <title>Noël Post · 有一份圣诞礼物寄给你</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=glass">
+  <link rel="stylesheet" href="ornaments.css">
   <script defer src="card-config.js"></script>
-  <script defer src="tree.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="themes.js"></script>
+  <script defer src="tree.js?v=glass"></script>
+  <script defer src="ornaments.js"></script>
+  <script defer src="app.js?v=glass"></script>
 </head>
 <body data-state="arrival">
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -36,10 +39,8 @@
       <div class="controls">
         <div class="picker">
           <button id="theme-trigger" class="theme-trigger" aria-expanded="false" aria-controls="theme-options"><span class="theme-dot"></span><span id="theme-name">午夜鎏金</span><svg class="icon"><use href="#i-down"/></svg></button>
-          <div id="theme-options" class="theme-options" hidden role="group" aria-label="选择配色">
-            <button data-choice="midnight" aria-pressed="true"><span class="swatch midnight"></span>午夜鎏金<svg class="icon"><use href="#i-check"/></svg></button>
-            <button data-choice="rose" aria-pressed="false"><span class="swatch rose"></span>雾粉银白<svg class="icon"><use href="#i-check"/></svg></button>
-          </div>
+          <div id="theme-options" class="theme-options" hidden role="group" aria-label="选择配色"></div>
+          <template id="theme-option"><button type="button" aria-pressed="false"><span class="swatch" aria-hidden="true"></span><span class="choice-name"></span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></template>
         </div>
         <button id="sound" class="sound" aria-label="关闭轻铃" title="关闭轻铃" aria-pressed="true"><svg class="icon"><use href="#i-sound"/></svg></button>
       </div>

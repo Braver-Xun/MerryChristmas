@@ -5,9 +5,8 @@
   const config = window.CARD_CONFIG;
   const photos = config.photos.slice(0, 6);
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const themeNames = {midnight: "午夜鎏金", rose: "雾粉银白"};
-  const giftImages = {midnight: "assets/gift.webp", rose: "assets/gift-rose.webp"};
-  const locations = [[49,37],[60,53],[38,59],[52,72],[28,77],[72,81]];
+  const themes = window.NOEL_THEMES;
+  const wrapping = {navy:"assets/gift.webp", rose:"assets/gift-rose.webp"};
   const modal = $("#modal");
   const experience = $(".experience");
   const photoView = $(".photo-view");
@@ -19,7 +18,7 @@
   const themeTrigger = $("#theme-trigger");
   const tree = window.ChristmasTree.create($("#tree"));
   const opened = new Set();
-  let theme = "midnight";
+  let starColor = "229,200,145";
   let state = "arrival";
   let soundEnabled = true;
   let activePhoto = -1;
@@ -34,16 +33,37 @@
   $("#letter-body").textContent = config.message;
   document.title = config.recipient + "，有一份圣诞礼物寄给你 · Noël Post";
 
+  for (const [id, palette] of Object.entries(themes)) {
+    const button = $("#theme-option").content.firstElementChild.cloneNode(true);
+    button.dataset.choice = id;
+    button.style.setProperty("--swatch-sky", palette.sky);
+    button.style.setProperty("--swatch-light", palette.light);
+    button.style.setProperty("--swatch-ornament", palette.ornament);
+    button.querySelector(".choice-name").textContent = palette.name;
+    options.append(button);
+  }
+  function rgb(hex) {
+    return hex.slice(1).match(/../g).map(pair => parseInt(pair,16)).join(",");
+  }
   function setTheme(next) {
-    theme = themeNames[next] ? next : "midnight";
-    document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = theme === "midnight" ? "#071523" : "#291c2d";
-    $("#theme-name").textContent = themeNames[theme];
-    $("#parcel img").src = giftImages[theme];
-    themeTrigger.setAttribute("aria-label", "选择配色，当前为" + themeNames[theme]);
-    options.querySelectorAll("button").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.choice === theme)));
-    document.querySelectorAll(".ornament:not(.keepsake) img").forEach(img => {img.src = giftImages[theme]});
-    tree.setTheme(theme);
+    const id = Object.prototype.hasOwnProperty.call(themes, next) ? next : "midnight";
+    const palette = themes[id];
+    const root = document.documentElement;
+    root.dataset.theme = id;
+    starColor = rgb(palette.light);
+    root.style.setProperty("--sky", palette.sky);
+    root.style.setProperty("--sky-rgb", rgb(palette.sky));
+    root.style.setProperty("--gold", palette.light);
+    root.style.setProperty("--ornament", palette.ornament);
+    root.style.setProperty("--glow", starColor);
+    root.style.setProperty("--landscape-tint", palette.tint);
+    root.style.setProperty("--gift-tone", palette.giftFilter === "none" ? "brightness(1)" : palette.giftFilter);
+    document.querySelector('meta[name="theme-color"]').content = palette.sky;
+    $("#theme-name").textContent = palette.name;
+    $("#parcel img").src = wrapping[palette.wrap];
+    themeTrigger.setAttribute("aria-label", "选择配色，当前为" + palette.name);
+    options.querySelectorAll("button").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.choice === id)));
+    tree.setTheme(id);
     drawNight();
   }
   function closeThemes() {
@@ -98,23 +118,26 @@
     });
   }
   function changeState(value) {state = value; document.body.dataset.state = value}
+  function positionOrnaments() {
+    $("#ornaments").querySelectorAll(".ornament").forEach((button, index) => {
+      const tip = tree.anchor(index);
+      button.style.left = tip.x * 100 + "%";
+      button.style.top = tip.y * 100 + "%";
+    });
+  }
   function addOrnaments() {
     const host = $("#ornaments");
     photos.forEach((photo, i) => {
       const button = document.createElement("button");
-      const img = document.createElement("img");
-      const position = locations[i];
       button.className = "ornament";
       button.id = "ornament-" + i;
-      button.style.left = position[0] + "%";
-      button.style.top = position[1] + "%";
       button.style.setProperty("--tilt", ([-8,8,-5,5,-9,7][i]) + "deg");
       button.setAttribute("aria-label", "拆开第 " + (i + 1) + " 份照片礼物");
-      img.src = giftImages[theme]; img.alt = "";
-      button.append(img);
+      window.CardOrnaments.mount(button);
       button.addEventListener("click", () => showPhoto(i, button, photo));
       host.append(button);
     });
+    positionOrnaments();
   }
   async function openGift() {
     if (state !== "arrival") return;
@@ -182,7 +205,7 @@
     if (photoImage.decode) await photoImage.decode().catch(() => {});
     if (stamp !== operation) return;
     photoCard.style.visibility = "";
-    await flyPhoto(trigger.getBoundingClientRect(), photoCard.getBoundingClientRect(), false);
+    await flyPhoto(trigger.querySelector(".ornament-body").getBoundingClientRect(), photoCard.getBoundingClientRect(), false);
   }
   async function closeModal() {
     if (modal.hidden || closing) return;
@@ -194,9 +217,13 @@
       const button = $("#ornament-" + i);
       if (photoImage.complete && photoImage.naturalWidth) {
         photoCard.style.visibility = "";
-        await flyPhoto(button.getBoundingClientRect(), photoCard.getBoundingClientRect(), true);
+        const frame = button.querySelector(".ornament-body");
+        frame.style.visibility = "hidden";
         button.classList.add("keepsake");
-        button.querySelector("img").src = photos[i].src;
+        await flyPhoto(frame.getBoundingClientRect(), photoCard.getBoundingClientRect(), true);
+        window.CardOrnaments.hangPhoto(button, photos[i].src);
+        frame.style.visibility = "";
+        tree.settle(i);
         button.setAttribute("aria-label", "重看第 " + (i+1) + " 张照片");
         opened.add(i);
         $("#status").textContent = "已挂好 " + opened.size + " 张相纸，共 " + photos.length + " 张。";
@@ -251,7 +278,7 @@
   function drawNight() {
     const sky = canvasFrame($("#sky"));
     const magic = canvasFrame($("#magic"));
-    const rgb = theme === "midnight" ? "243,211,151" : "255,219,239";
+    const rgb = starColor;
     if (sky) {
       const {ctx,w,h} = sky;
       const rand = randomStream(680);
@@ -285,6 +312,10 @@
     }
   }
   setTheme(config.theme);
-  if ("ResizeObserver" in window) new ResizeObserver(drawNight).observe($("#stage"));
-  window.addEventListener("resize", drawNight, {passive:true});
+  function resizeScene() {
+    drawNight();
+    positionOrnaments();
+  }
+  if ("ResizeObserver" in window) new ResizeObserver(resizeScene).observe($("#stage"));
+  window.addEventListener("resize", resizeScene, {passive:true});
 })();
