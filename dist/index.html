@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="midnight">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#071523">
+  <meta name="description" content="一封可以亲手拆开的圣诞来信。让藏在礼物里的回忆，点亮属于你的圣诞树。">
+  <meta property="og:title" content="Noël Post · 有一份圣诞礼物寄给你">
+  <meta property="og:description" content="轻轻拆开礼物，看看我们共同的回忆。">
+  <title>Noël Post · 有一份圣诞礼物寄给你</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="card-config.js"></script>
+  <script defer src="tree.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body data-state="arrival">
+  <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 1.5 14 9.6 22.5 12 14 14.2 12 22.5 9.8 14.2 1.5 12 9.8 9.6Z"/></symbol>
+    <symbol id="i-brand" viewBox="0 0 40 40"><path d="m20 1 2.2 13.4L32 7.5l-6.6 10L39 20l-13.6 2.2L32 32.5l-9.8-7L20 39l-2.4-13.5-9.8 7 6.7-10.3L1 20l13.5-2.5L7.8 7.5l9.8 6.9Z"/><circle cx="20" cy="20" r="2" fill="var(--sky)"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 10.5h16v10H4zM3 7h18v4H3zM12 7v13.5"/><path d="M12 7C9 7 5.7 6.7 6 4.2 6.4 1.6 10.2 2.3 12 7Zm0 0c3 0 6.3-.3 6-2.8C17.6 1.6 13.8 2.3 12 7Z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2.6" y="4.7" width="18.8" height="14.6" rx="1.5"/><path d="m3.5 6 8.5 7 8.5-7M3.5 18l5.3-5m11.7 5-5.3-5"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+    <symbol id="i-muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L20 5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4.7 10a7.5 7.5 0 1 1 .5 6M4.5 4.7V10h5.3"/></symbol>
+  </svg>
+  <div class="landscape" aria-hidden="true"></div>
+  <div class="night-veil" aria-hidden="true"></div>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="experience">
+    <header>
+      <div class="brand"><svg aria-hidden="true"><use href="#i-brand"/></svg><span lang="fr">Noël Post</span><span class="brand-cn">圣诞邮局</span></div>
+      <div class="controls">
+        <div class="picker">
+          <button id="theme-trigger" class="theme-trigger" aria-expanded="false" aria-controls="theme-options"><span class="theme-dot"></span><span id="theme-name">午夜鎏金</span><svg class="icon"><use href="#i-down"/></svg></button>
+          <div id="theme-options" class="theme-options" hidden role="group" aria-label="选择配色">
+            <button data-choice="midnight" aria-pressed="true"><span class="swatch midnight"></span>午夜鎏金<svg class="icon"><use href="#i-check"/></svg></button>
+            <button data-choice="rose" aria-pressed="false"><span class="swatch rose"></span>雾粉银白<svg class="icon"><use href="#i-check"/></svg></button>
+          </div>
+        </div>
+        <button id="sound" class="sound" aria-label="关闭轻铃" title="关闭轻铃" aria-pressed="true"><svg class="icon"><use href="#i-sound"/></svg></button>
+      </div>
+    </header>
+    <main>
+      <section class="copy">
+        <div class="recipient"><span class="short-rule"></span><span>专递给</span><strong id="recipient"></strong></div>
+        <h1 lang="en"><span>Merry</span><em>Christmas</em></h1>
+        <p class="intro" id="intro">今夜，有一份圣诞礼物为你而来。</p>
+        <button class="primary" id="primary"><svg class="icon"><use href="#i-box"/></svg><span>拆开圣诞礼物</span></button>
+      </section>
+      <div class="stage" id="stage">
+        <div class="santa-flight" aria-hidden="true"><img src="assets/sleigh.svg" alt=""></div>
+        <div class="halo" aria-hidden="true"></div>
+        <canvas id="magic" aria-hidden="true"></canvas>
+        <div class="gift-drop">
+          <button id="parcel" aria-label="拆开圣诞礼物" class="parcel">
+            <img src="assets/gift.webp" alt="" fetchpriority="high">
+          </button>
+        </div>
+        <canvas id="tree" aria-hidden="true"></canvas>
+        <div id="ornaments"></div>
+        <button id="envelope" class="envelope" hidden aria-label="打开树下的圣诞来信"><svg class="icon"><use href="#i-mail"/></svg><span>给你的信</span></button>
+      </div>
+      <img class="postmark" src="assets/postmark.svg" alt="" aria-hidden="true">
+    </main>
+    <footer>
+      <ol class="chapters" aria-label="贺卡进度">
+        <li aria-current="step"><span>01</span> 礼物抵达</li>
+        <li><span>02</span> 回忆之树</li>
+        <li><span>03</span> 圣诞来信</li>
+      </ol>
+      <div class="date" aria-label="12 月 25 日"><svg><use href="#i-star"/></svg><span>DECEMBER 25</span></div>
+    </footer>
+  </div>
+  <div id="modal" hidden role="dialog" aria-modal="true" aria-label="圣诞来信" tabindex="-1">
+    <button id="dismiss" class="dismiss" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    <div class="photo-view" hidden>
+      <button id="photo-card" class="photo-card" aria-label="把照片挂回树上"><img id="photo-img" alt=""><span class="photo-note" lang="en">Christmas memories</span></button>
+      <p class="photo-hint">轻点相纸，挂回圣诞树</p>
+    </div>
+    <article class="letter" hidden>
+      <div class="paper-head"><span lang="fr">Noël Post</span><svg><use href="#i-brand"/></svg></div>
+      <h2 id="letter-to"></h2><p id="letter-body"></p>
+      <div class="sign"><i lang="en">Merry Christmas,</i><span id="sender"></span></div>
+      <button class="paper-return" id="paper-return">收好来信</button>
+    </article>
+  </div>
+  <div class="sr-only" role="status" aria-live="polite" id="status"></div>
+</body>
+</html>
