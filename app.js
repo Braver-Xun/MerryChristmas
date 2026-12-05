@@ -6,7 +6,6 @@
   const photos = config.photos.slice(0, 6);
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const themes = window.NOEL_THEMES;
-  const wrapping = {navy:"assets/gift.webp", rose:"assets/gift-rose.webp"};
   const modal = $("#modal");
   const experience = $(".experience");
   const photoView = $(".photo-view");
@@ -18,7 +17,6 @@
   const themeTrigger = $("#theme-trigger");
   const tree = window.ChristmasTree.create($("#tree"));
   const opened = new Set();
-  let starColor = "229,200,145";
   let state = "arrival";
   let soundEnabled = true;
   let activePhoto = -1;
@@ -50,21 +48,14 @@
     const palette = themes[id];
     const root = document.documentElement;
     root.dataset.theme = id;
-    starColor = rgb(palette.light);
-    root.style.setProperty("--sky", palette.sky);
-    root.style.setProperty("--sky-rgb", rgb(palette.sky));
-    root.style.setProperty("--gold", palette.light);
-    root.style.setProperty("--ornament", palette.ornament);
-    root.style.setProperty("--glow", starColor);
-    root.style.setProperty("--landscape-tint", palette.tint);
-    root.style.setProperty("--gift-tone", palette.giftFilter === "none" ? "brightness(1)" : palette.giftFilter);
-    document.querySelector('meta[name="theme-color"]').content = palette.sky;
+    root.style.setProperty("--accent", palette.light);
+    root.style.setProperty("--accent-rgb", rgb(palette.light));
+    root.style.setProperty("--accent-ink", palette.sky);
+    root.style.setProperty("--accent-trim", palette.ornament);
     $("#theme-name").textContent = palette.name;
-    $("#parcel img").src = wrapping[palette.wrap];
     themeTrigger.setAttribute("aria-label", "选择配色，当前为" + palette.name);
     options.querySelectorAll("button").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.choice === id)));
     tree.setTheme(id);
-    drawNight();
   }
   function closeThemes() {
     options.hidden = true;
@@ -278,7 +269,7 @@
   function drawNight() {
     const sky = canvasFrame($("#sky"));
     const magic = canvasFrame($("#magic"));
-    const rgb = starColor;
+    const rgb = "229,200,145";
     if (sky) {
       const {ctx,w,h} = sky;
       const rand = randomStream(680);
@@ -312,6 +303,7 @@
     }
   }
   setTheme(config.theme);
+  drawNight();
   function resizeScene() {
     drawNight();
     positionOrnaments();
