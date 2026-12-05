@@ -3,6 +3,7 @@
   'use strict';
 
   const TAU = Math.PI * 2;
+  const loopDuration = 4800;
   const clamp = value => Math.max(0, Math.min(1, value));
   const ease = value => value * value * (3 - 2 * value);
   const palettes = {
@@ -17,7 +18,7 @@
   };
 
   function paletteFor(name) {
-    if (Object.hasOwn(palettes, name)) return palettes[name];
+    if (Object.prototype.hasOwnProperty.call(palettes, name)) return palettes[name];
     const swatch = window.NOEL_THEMES?.[name];
     if (!swatch?.light) return palettes.midnight;
     const rgb = hex => hex.slice(1).match(/../g).map(value => parseInt(value, 16));
@@ -130,7 +131,7 @@
     return { points, stems, bulbs };
   }
 
-  function create(canvas) {
+  function create(canvas, snapshot) {
     const ctx = canvas.getContext('2d', { alpha: true });
     const still = document.createElement('canvas');
     const base = still.getContext('2d', { alpha: true });
@@ -139,13 +140,30 @@
     let theme = palettes.midnight;
     let width = 0, height = 0, span = 0, unit = 1, scale = 1;
     let phase = 'hidden', raf = 0, started = 0, lastPaint = -100;
-    let done = null, dirty = true;
+    let done = null, dirty = true, idleStarted = 0, pausedAt = null;
     const pointY = p => height * (.138 + p.y * .761 + p.z * .040);
     const pointX = p => width * .5 + p.x * span;
     // These are existing ends of the original, seeded branches. The first
     // three cover the upper, middle and lower crown for smaller photo sets.
     const tips = [16, 51, 112, 61, 100, 59].map(i => model.stems[i][2]);
     const returning = new Map();
+
+    // Lean around the foot of the trunk. A branch and the object tied to it
+    // always use the same transform, including in a saved animation.
+    function windAt(turn, moving) {
+      const theta = (turn - Math.floor(turn)) * TAU;
+      const wave = moving ? Math.sin(theta) : 0;
+      const lean = .034 * wave + (moving ? .005 * Math.sin(theta * 2) : 0);
+      const dip = -.014 * wave;
+      return {theta, moving, lean, dip, dx: height * .86 * lean, dy: -width * .5 * dip};
+    }
+
+    function tipMotion(index, wind) {
+      const tip = tips[index] || tips[0];
+      const x = pointX(tip), y = pointY(tip);
+      const angle = wind.moving ? Math.sin(wind.theta - .44 - index * .17) * (4 + index % 3) : 0;
+      return {dx: wind.dx - y * wind.lean, dy: wind.dy + x * wind.dip, angle};
+    }
 
     function anchor(index) {
       resize();
@@ -260,19 +278,29 @@
       glow(base, x, y, crown * .4, .96);
     }
 
-    function drawStill(now, twinkle) {
+    function drawStill(wind, returnTime) {
       ctx.clearRect(0, 0, width, height);
+      ctx.save();
+      ctx.transform(1, wind.dip, -wind.lean, 1, wind.dx, wind.dy);
       ctx.drawImage(still, 0, 0, width, height);
-      if (!twinkle) return;
-      for (let i = 1; i < model.bulbs.length; i += 3) {
-        const p = model.bulbs[i];
-        if (p.z < -.04) continue;
-        const pulse = Math.sin(now * .0011 + p.phase + i);
-        if (pulse < .69) continue;
-        ctx.globalAlpha = (pulse - .69) / .31 * .80;
-        star(ctx, p.px, p.py, (2 + (i % 4) * .63) * unit);
+      if (wind.moving) {
+        for (let i = 0; i < model.bulbs.length; i++) {
+          const p = model.bulbs[i];
+          if (p.z < -.04) continue;
+          // The light reaches neighbouring branch tiers at slightly different
+          // times. Only the existing bulbs catch it; the night sky stays still.
+          const crest = (.5 + .5 * Math.cos(wind.theta + p.y * TAU + p.x * .8)) ** 5;
+          const flicker = .5 + .5 * Math.cos(wind.theta * 2 + p.phase);
+          const intensity = crest * (.5 + .5 * flicker);
+          if (intensity < .16) continue;
+          glow(ctx, p.px, p.py, (3.4 + intensity * 4) * unit, .52 * intensity);
+          ctx.globalAlpha = intensity * .93;
+          star(ctx, p.px, p.py, (1.9 + (i % 4) * .55 + intensity * .9) * unit);
+          ctx.globalAlpha = 1;
+        }
       }
-      ctx.globalAlpha = 1;
+      if (returnTime !== undefined && returning.size) drawReturns(returnTime);
+      ctx.restore();
     }
 
     function drawFormation(t) {
@@ -307,7 +335,8 @@
     }
 
     function schedule() {
-      if (!raf && phase !== 'hidden' && phase !== 'destroyed' && !document.hidden && width && height) raf = requestAnimationFrame(frame);
+      if (!raf && phase !== 'hidden' && phase !== 'destroyed' && !document.hidden &&
+        (phase === 'forming' || pausedAt === null) && width && height) raf = requestAnimationFrame(frame);
     }
 
     function frame(now) {
@@ -316,13 +345,15 @@
       const forming = phase === 'forming';
       const elapsed = now - started;
       const finished = forming && (elapsed >= 2350 || motion.matches);
-      if (dirty || finished || now - lastPaint >= (forming || returning.size ? 31 : 84)) {
+      if (dirty || finished || now - lastPaint >= 31) {
         bake();
         lastPaint = now;
         if (forming && !finished) drawFormation(clamp(elapsed / 2350));
         else {
-          drawStill(now, !motion.matches);
-          if (returning.size) drawReturns(now);
+          if (finished) idleStarted = now;
+          const wind = windAt((now - idleStarted) / loopDuration, !motion.matches);
+          drawStill(wind, now);
+          canvas.dispatchEvent(new CustomEvent('tree-breeze', {detail: tips.map((_, i) => tipMotion(i, wind))}));
           if (finished) {
             phase = 'shown';
             settleRequest();
@@ -332,10 +363,7 @@
       if (phase === 'forming' || !motion.matches) schedule();
     }
 
-    function resize() {
-      const bounds = canvas.getBoundingClientRect();
-      const w = Math.round(bounds.width), h = Math.round(bounds.height);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2, 1700 / Math.max(w, h, 1));
+    function sizeSurfaces(w, h, dpr) {
       if (w === width && h === height && scale === dpr) return;
       width = w; height = h; scale = dpr;
       span = Math.min(width * .43, height * .43);
@@ -347,6 +375,13 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       base.setTransform(dpr, 0, 0, dpr, 0, 0);
       dirty = true;
+    }
+
+    function resize() {
+      const bounds = canvas.getBoundingClientRect();
+      const w = Math.round(bounds.width), h = Math.round(bounds.height);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2, 1700 / Math.max(w, h, 1));
+      sizeSurfaces(w, h, dpr);
       schedule();
     }
 
@@ -371,6 +406,19 @@
         raf = 0;
       } else schedule();
     }
+    if (snapshot) {
+      sizeSurfaces(snapshot.width, snapshot.height, 1);
+      theme = paletteFor(snapshot.theme);
+      bake();
+      return {
+        draw(turn) { drawStill(windAt(turn, true)); },
+        anchor(index, turn) {
+          const tip = tips[index] || tips[0];
+          const pose = tipMotion(index, windAt(turn, true));
+          return {x: (pointX(tip) + pose.dx) / width, y: (pointY(tip) + pose.dy) / height, angle: pose.angle};
+        }
+      };
+    }
     const observer = window.ResizeObserver ? new ResizeObserver(resize) : null;
     if (observer) observer.observe(canvas);
     window.addEventListener('resize', resize);
@@ -380,6 +428,22 @@
     resize();
     return {
       anchor,
+      setPaused(value) {
+        if (value === (pausedAt !== null)) return;
+        const now = performance.now();
+        if (value) {
+          pausedAt = now;
+          if (phase !== 'forming') {
+            cancelAnimationFrame(raf);
+            raf = 0;
+          }
+        } else {
+          idleStarted += Math.max(0, now - Math.max(idleStarted, pausedAt));
+          pausedAt = null;
+          lastPaint = -Infinity;
+          schedule();
+        }
+      },
       settle(index) {
         if (phase !== 'shown' || !tips[index]) return;
         movement(index, 0);
@@ -420,5 +484,7 @@
       }
     };
   }
-  window.ChristmasTree = { create };
+  window.ChristmasTree = { create, loopDuration,
+    createSnapshot(canvas, width, height, theme) { return create(canvas, {width, height, theme}); }
+  };
 })();

@@ -59,6 +59,13 @@
   function installLibrary() {
     if (installed) return;
     document.body.insertAdjacentHTML("afterbegin", glassLibrary);
+    document.querySelector("#tree").addEventListener("tree-breeze", event => {
+      event.detail.forEach(({dx, dy, angle}, index) => {
+        const hanging = document.getElementById("ornament-" + index)?.firstElementChild;
+        if (hanging) hanging.style.transform = "translate(" + dx.toFixed(2) + "px," +
+          dy.toFixed(2) + "px) rotate(calc(var(--tilt, 0deg) + " + angle.toFixed(2) + "deg))";
+      });
+    });
     document.querySelector("#tree").addEventListener("tree-tip-motion", event => {
       const {index, dy} = event.detail;
       const button = document.getElementById("ornament-" + index);

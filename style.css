@@ -57,6 +57,10 @@ h1 em {font-family:"Baskerville","Palatino Linotype","Book Antiqua",Georgia,seri
 .primary:hover {transform:translateY(-2px);box-shadow:0 6px 28px rgba(var(--accent-rgb),.25)}
 .primary:active {transform:translateY(1px)}
 .primary:disabled {opacity:.72;transform:none}
+.card-actions,.export-actions {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.secondary {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:9px 16px;border:1px solid rgba(var(--accent-rgb),.45);border-radius:7px;color:var(--accent);background:rgba(9,22,38,.76);font:500 14px/1.4 var(--sans);letter-spacing:.045em}
+.secondary:hover,.secondary:focus-visible {border-color:var(--accent);background:var(--accent-ink)}
+.secondary .icon {width:17px;height:17px}
 .stage {justify-self:center;position:relative;width:100%;max-width:710px;height:clamp(410px,min(43vw,66vh),700px);isolation:isolate}
 .stage canvas,.halo,#ornaments {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .halo {background:radial-gradient(ellipse at 51% 58%,rgba(var(--glow),.15),rgba(var(--glow),.045) 35%,transparent 64%);transition:opacity 1s}
@@ -107,6 +111,17 @@ body.modal-open {overflow:hidden}
 :root:not([data-theme="midnight"]) .letter {color:var(--accent-ink)}
 :root:not([data-theme="midnight"]) .paper-return {color:var(--accent-ink);border-color:var(--accent-ink);background:rgba(var(--accent-rgb),.35)}
 :root:not([data-theme="midnight"]) .dismiss {color:var(--accent);border-color:rgba(var(--accent-rgb),.48)}
+.export-view {width:min(100%,400px);margin:auto;text-align:center;background:#101e2d;border:1px solid var(--line);border-radius:8px;box-shadow:0 18px 60px #0006;padding:24px 20px;max-height:calc(100vh - 100px);max-height:calc(100dvh - 100px);overflow:auto;overscroll-behavior:contain}
+.export-view h2 {margin:0;color:var(--accent);font:500 21px/1.45 var(--sans);letter-spacing:.07em}
+#export-message {font:14px/1.7 var(--sans);margin:10px 0 16px;color:#eee6d6}
+.export-actions {justify-content:center;gap:8px}
+.export-actions .primary,.export-actions .secondary {min-height:44px;padding:10px 14px;font-size:14px;letter-spacing:.04em}
+#export-download {text-decoration:none}
+#export-download:focus-visible {outline:2px solid var(--accent);outline-offset:4px}
+.preview-link {padding:10px 4px 4px;margin-top:4px;color:var(--accent);border:0;background:none;font-size:13px;text-underline-offset:3px;text-decoration:underline}
+#export-url {width:100%;margin-top:8px;background:#091626;border:1px solid var(--line);border-radius:4px;padding:8px;color:var(--cream)}
+#export-progress {display:block;width:80%;height:8px;margin:20px auto 6px;accent-color:var(--accent)}
+#export-preview {display:block;margin:0 auto 15px;max-width:100%;max-height:43vh;max-height:43dvh;width:auto;height:auto;border:1px solid rgba(229,200,145,.35);-webkit-touch-callout:default}
 .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(min-width:1600px){main{padding-left:4vw;padding-right:3vw}}
 @media(max-width:900px) and (min-width:701px){main{padding:12px 0;grid-template-columns:1fr 1fr}h1{font-size:clamp(72px,9.5vw,88px)}.stage{height:410px}.intro{font-size:14px;letter-spacing:.04em}}
@@ -121,7 +136,7 @@ body.modal-open {overflow:hidden}
   h1 span,h1 em {display:inline} h1 em{margin-left:.13em}
   .stage {order:2;align-self:center;width:min(100%,440px);height:clamp(248px,44svh,440px);max-height:104vw}
   .intro {order:3;margin:0 0 14px;font-size:13px;letter-spacing:.06em;text-align:center}
-  .primary {order:4;align-self:center;font-size:14px;min-height:46px;padding:10px 23px}
+  .card-actions {order:4;align-self:center;justify-content:center;gap:8px}.card-actions .primary {font-size:14px;min-height:46px;padding:10px 16px}
   .gift-drop{width:61%;left:19.5%}
   .santa-flight{top:0;width:86px}.postmark{display:none}
   footer {height:58px;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px)}

@@ -9,13 +9,14 @@
   <meta property="og:description" content="轻轻拆开礼物，看看我们共同的回忆。">
   <title>Noël Post · 有一份圣诞礼物寄给你</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=fixed-sky">
-  <link rel="stylesheet" href="ornaments.css">
+  <link rel="stylesheet" href="style.css?v=keepsake-1">
+  <link rel="stylesheet" href="ornaments.css?v=keepsake-1">
   <script defer src="card-config.js"></script>
   <script defer src="themes.js?v=fixed-sky"></script>
-  <script defer src="tree.js?v=classic-particles"></script>
-  <script defer src="ornaments.js"></script>
-  <script defer src="app.js?v=fixed-sky"></script>
+  <script defer src="tree.js?v=keepsake-1"></script>
+  <script defer src="ornaments.js?v=keepsake-1"></script>
+  <script defer src="gif-export.js?v=keepsake-1"></script>
+  <script defer src="app.js?v=keepsake-1"></script>
 </head>
 <body data-state="arrival">
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -28,6 +29,7 @@
     <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L20 5"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></symbol>
     <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4.7 10a7.5 7.5 0 1 1 .5 6M4.5 4.7V10h5.3"/></symbol>
   </svg>
   <div class="landscape" aria-hidden="true"></div>
@@ -50,7 +52,10 @@
         <div class="recipient"><span class="short-rule"></span><span>专递给</span><strong id="recipient"></strong></div>
         <h1 lang="en"><span>Merry</span><em>Christmas</em></h1>
         <p class="intro" id="intro">今夜，有一份圣诞礼物为你而来。</p>
-        <button class="primary" id="primary"><svg class="icon"><use href="#i-box"/></svg><span>拆开圣诞礼物</span></button>
+        <div class="card-actions">
+          <button class="primary" id="primary"><svg class="icon"><use href="#i-box"/></svg><span>拆开圣诞礼物</span></button>
+          <button class="secondary" id="export-tree" hidden><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>保存动图</button>
+        </div>
       </section>
       <div class="stage" id="stage">
         <div class="santa-flight" aria-hidden="true"><img src="assets/sleigh.svg" alt=""></div>
@@ -88,6 +93,23 @@
       <div class="sign"><i lang="en">Merry Christmas,</i><span id="sender"></span></div>
       <button class="paper-return" id="paper-return">收好来信</button>
     </article>
+    <section class="export-view" hidden aria-labelledby="export-heading">
+      <h2 id="export-heading">保存圣诞树动图</h2>
+      <p id="export-message" role="status"></p>
+      <div id="export-choice" class="export-actions" hidden>
+        <button class="primary" id="export-current" type="button">按现在的样子</button>
+        <button class="secondary" id="export-all" type="button">挂上全部照片</button>
+      </div>
+      <progress id="export-progress" max="1" value="0" aria-label="动图生成进度" hidden></progress>
+      <img id="export-preview" alt="圣诞树与枝头回忆的循环动图" hidden>
+      <div id="export-result" class="export-actions" hidden>
+        <a id="export-download" class="primary" download>保存 GIF 原图</a>
+        <button class="secondary" id="export-share" type="button" hidden>分享动图</button>
+      </div>
+      <button id="export-copy" class="preview-link" type="button" hidden>复制动图预览链接</button>
+      <input id="export-url" type="url" aria-label="动图预览链接" readonly hidden>
+      <button class="secondary" id="export-retry" type="button" hidden>重新生成</button>
+    </section>
   </div>
   <div class="sr-only" role="status" aria-live="polite" id="status"></div>
 </body>
