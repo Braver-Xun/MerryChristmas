@@ -15,13 +15,14 @@
     const theme = board[id] || board.midnight || { sky: '#091626', light: '#E5C891', ornament: '#BC945B' };
     const sky = RGB(theme.sky), light = RGB(theme.light), ornament = RGB(theme.ornament);
     const frost = mix(light, [255, 255, 248], .78);
-    const timber = mix(sky, ornament, .43);
+    const evergreen = mix([26, 68, 53], sky, .18);
+    const litNeedle = mix([80, 127, 96], light, .17);
     return {
-      shadow: color(mix(sky, [2, 9, 11], .52)),
-      wood: color(timber),
-      fibers: [mix(sky, light, .18), mix(sky, light, .38), mix(sky, light, .62),
-        mix(ornament, light, .48), light, frost].map(rgb => color(rgb)),
-      lamp: mix(light, ornament, .22), core: color(frost)
+      shadow: color(mix(sky, [8, 28, 22], .72)),
+      wood: color(mix(evergreen, [116, 101, 65], .29)),
+      fibers: [mix(evergreen, [6, 28, 22], .4), evergreen, mix(evergreen, litNeedle, .52),
+        litNeedle, mix(litNeedle, light, .33), mix(litNeedle, frost, .63)].map(rgb => color(rgb)),
+      lamp: mix(light, ornament, .17), light: color(light), core: color(frost)
     };
   }
 
@@ -101,7 +102,7 @@
             const sheen = rand() * .69 + Math.max(0, end.z) * .24 + q * .13 + t * .12;
             const ink = sheen < .23 ? 0 : sheen < .43 ? 1 : sheen < .66 ? 2 : sheen < .79 ? 3 : sheen < .96 ? 4 : 5;
             bough.fibers[ink].push([a, leaf]);
-            if (rand() < .55) {
+            if (rand() < .39) {
               const flake = {
                 x: leaf.x + (rand() - .5) * .023,
                 y: leaf.y + (rand() - .48) * .016,
@@ -124,13 +125,14 @@
       if (slot >= 0) holders[slot] = bough;
     }
 
-    // Distinct, irregular whorls leave slivers of sky between their sweeping tips.
+    // Interleaved whorls and interior shoots build a full crown from base to leader.
     const whorls = [
-      [.008, .086], [.078, .20], [.176, .33], [.282, .46], [.408, .59],
-      [.537, .745], [.681, .855], [.826, 1.01]
+      [.008,.060], [.046,.126], [.099,.188], [.152,.272], [.212,.348],
+      [.277,.402], [.341,.488], [.408,.542], [.482,.638], [.562,.706],
+      [.634,.794], [.711,.851], [.779,.937], [.839,1.005]
     ];
     whorls.forEach(([seat, size], layer) => {
-      const count = layer < 2 ? 5 : 7;
+      const count = layer < 3 ? 5 : 8;
       const turn = (layer * 2.39996) % TAU;
       for (let k = 0; k < count; k++) {
         const a = turn + k * TAU / count + (rand() - .5) * .30;
@@ -140,13 +142,12 @@
           z: Math.sin(a) * reach };
         growBranch(Math.max(.001, seat - .058 * size + (rand() - .5) * .039), end, -1, reach);
       }
-      // Smaller shoots appear between the broad whorls. They break the repeated
-      // horizontal rhythm without filling the gaps at the silhouette.
+      // Shorter side growth fills the interior and softens the edges of each layer.
       if (layer > 1) {
-        for (let k = 0; k < 3; k++) {
-          const a = turn + .63 + k * 2.08 + rand() * .45;
-          const reach = size * (.30 + .24 * rand());
-          const y = seat - .082 + .029 * rand();
+        for (let k = 0; k < 4; k++) {
+          const a = turn + .63 + k * 1.57 + rand() * .45;
+          const reach = size * (.48 + .32 * rand());
+          const y = seat - .057 + .027 * rand();
           growBranch(y - .023, {x:Math.cos(a)*reach, y:y + .024*rand(),
             z:Math.sin(a)*reach}, -1, reach);
         }
@@ -162,13 +163,23 @@
   function create(canvas) {
     const ctx = canvas.getContext('2d', {alpha:true});
     const underlay = document.createElement('canvas'), still = document.createElement('canvas');
-    const rear = underlay.getContext('2d'), baked = still.getContext('2d');
+    const sprigs = document.createElement('canvas');
+    const rear = underlay.getContext('2d'), baked = still.getContext('2d'), surface = sprigs.getContext('2d');
     const tree = growFir();
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const moving = new Map();
+    const foliage = new Image();
+    let hasFoliage = false;
     let paint = paints('midnight'), dirty = true;
     let width = 0, height = 0, span = 0, scale = 1, unit = 1;
     let phase = 'hidden', raf = 0, started = 0, lastPaint = -Infinity, complete = null;
+    foliage.onload = () => {
+      if (phase === 'destroyed') return;
+      hasFoliage = foliage.naturalWidth > 0;
+      dirty = true;
+      schedule();
+    };
+    foliage.src = 'assets/fir-foliage.webp';
 
     const px = p => width * .5 + p.x * span;
     const py = p => height * (.136 + p.y * .785 + p.z * .042);
@@ -185,7 +196,9 @@
     function glow(c, x, y, radius, alpha) {
       const halo = c.createRadialGradient(x, y, 0, x, y, radius);
       halo.addColorStop(0, color(paint.lamp, alpha));
-      halo.addColorStop(.22, color(paint.lamp, alpha * .52));
+      halo.addColorStop(.18, color(paint.lamp, alpha * .53));
+      halo.addColorStop(.45, color(paint.lamp, alpha * .12));
+      halo.addColorStop(.72, color(paint.lamp, alpha * .026));
       halo.addColorStop(1, color(paint.lamp, 0));
       c.fillStyle = halo;
       c.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
@@ -210,15 +223,15 @@
     function branch(c, b) {
       c.lineCap = 'round';
       c.lineJoin = 'round';
-      // A dark, tapered branch under each fan keeps the needles distinct against snowy mountains.
+      // Keep the photograph's fine needle detail visible under the surface lights.
       c.beginPath();
       for (const line of b.paths) appendPath(c, line);
       c.strokeStyle = paint.shadow;
-      c.lineWidth = (1.06 + .71 * b.weight) * unit;
-      c.globalAlpha = .38 + .18 * b.front;
+      c.lineWidth = (hasFoliage ? .81 + .47*b.weight : 2.04 + 1.85*b.weight) * unit;
+      c.globalAlpha = hasFoliage ? .15 + .10*b.front : .63 + .18*b.front;
       c.stroke();
       c.strokeStyle = paint.wood;
-      c.globalAlpha = .23 + .22 * b.front;
+      c.globalAlpha = .16 + .14 * b.front;
       c.lineWidth = unit * (.46 + b.weight * .24);
       c.stroke();
       for (let ink = 0; ink < 6; ink++) {
@@ -226,11 +239,11 @@
         for (const line of b.fibers[ink]) appendPath(c, line);
         c.strokeStyle = paint.fibers[ink];
         c.lineWidth = (.40 + b.front * .28 + (ink === 5 ? .07 : 0)) * unit;
-        c.globalAlpha = (.31 + .44 * b.front) * (ink < 2 ? .69 : .97);
+        c.globalAlpha = (hasFoliage ? .19 + .26*b.front : .52 + .44*b.front) * (ink < 2 ? .77 : .97);
         c.stroke();
       }
       for (const p of b.dust) {
-        c.globalAlpha = .70 + .29 * b.front;
+        c.globalAlpha = hasFoliage ? .26 + .22*b.front : .68 + .28*b.front;
         c.fillStyle = paint.fibers[p.ink];
         const size = p.size * unit;
         c.fillRect(px(p) - size * .5, py(p) - size * .5, size, size);
@@ -238,34 +251,40 @@
       c.globalAlpha = 1;
       for (const lamp of b.bulbs) {
         const x = px(lamp), y = py(lamp), r = lamp.size * unit;
-        if (lamp.z > -.18) {
-          glow(c, x, y, r * 4.7, .43 + .28 * b.front);
+        if (lamp.z > -.10 && lamp.phase > 2.24) {
+          const hero = lamp.phase > 4.8 && lamp.size > 1.16;
+          glow(c, x, y, r * (hero ? 5.1 : 3.6), (hero ? .64 : .34) + .11*b.front);
           if (lamp.phase > 5.69 && lamp.size > 1.22) {
             c.globalAlpha = .83;
             star(c, x, y, r * 2.8);
             c.globalAlpha = 1;
           }
         }
-        c.fillStyle = lamp.z < -.18 ? paint.fibers[2] : paint.core;
+        c.fillStyle = lamp.z < -.14 ? paint.fibers[3] : (lamp.phase < 1.52 ? paint.light : paint.core);
         c.beginPath();
-        c.arc(x, y, Math.max(.45, r * .55), 0, TAU);
+        c.arc(x, y, Math.max(.43, r * (lamp.z > .00 ? .78 : .44)), 0, TAU);
         c.fill();
       }
     }
 
     function garland(c, front) {
-      // Discrete stretches disappear behind the evergreen, leaving the sprays in front.
-      const arcs = front ? [[.114,.193], [.415,.505], [.723,.811]] :
-        [[.231,.284], [.541,.601], [.838,.904]];
+      // On each turn the filament drops between two twigs and reappears farther down.
+      const turns = 4.45;
+      const arcs = [];
+      for (let i = 0; i <= 4; i++) {
+        const lo = (i + (front ? .16 : .59)) / turns;
+        const hi = Math.min(.958, lo + (front ? .094 : .049));
+        if (lo < hi) arcs.push([lo, hi]);
+      }
       for (const [lo, hi] of arcs) {
         const line = [];
         for (let i = 0; i <= 65; i++) {
-          const t = lerp(lo, hi, i / 65), a = t * TAU * 3.19 - 1.73;
-          const r = .017 + t * .968;
-          line.push({ x: Math.cos(a)*r, z: Math.sin(a)*r, y: .016 + t*.925 + Math.sin(i / 65 * Math.PI)*.015 });
+          const t = lerp(lo, hi, i / 65), a = t * TAU * turns - .49;
+          const r = .025 + .926*Math.pow(t, .82);
+          line.push({ x: Math.cos(a)*r, z: Math.sin(a)*r, y: .016 + t*.91 + Math.sin(i / 65 * Math.PI)*.019 });
         }
-        c.globalAlpha = front ? .81 : .33;
-        c.strokeStyle = paint.fibers[front ? 4 : 2];
+        c.globalAlpha = front ? .47 : .24;
+        c.strokeStyle = front ? paint.light : paint.fibers[2];
         c.lineWidth = (front ? .64 : .44) * unit;
         c.beginPath();
         appendPath(c, line);
@@ -274,12 +293,12 @@
           const p = line[i], x = px(p), y = py(p);
           c.fillStyle = paint.core;
           c.globalAlpha = (.53 + .47 * Math.sin(i / 65 * Math.PI)) * (front ? 1 : .52);
-          if (front && i % 8 === 1) {
-            glow(c, x, y, 4.4 * unit, .48);
+          if (front) {
+            glow(c, x, y, (i % 8 === 1 ? 4.4 : 2.7) * unit, .60);
             c.fillStyle = paint.core;
           }
           c.beginPath();
-          c.arc(x, y, unit * (i % 3 === 0 ? 1.14 : .74), 0, TAU);
+          c.arc(x, y, unit * (i % 8 === 1 ? 1.22 : .78), 0, TAU);
           c.fill();
         }
       }
@@ -327,23 +346,44 @@
       if (!dirty || !width || !height) return;
       dirty = false;
       rear.clearRect(0, 0, width, height);
-      // Small glimpses of a slender trunk are visible between the whorls.
+      const half = .945 * span;
+      const foliageBounds = [width*.5 - half, height*.134, half*2, height*.776];
+      if (hasFoliage) {
+        rear.save();
+        rear.imageSmoothingEnabled = true;
+        rear.imageSmoothingQuality = 'high';
+        rear.filter = 'brightness(.94) saturate(.85)';
+        rear.drawImage(foliage, ...foliageBounds);
+        rear.restore();
+      }
+      // The central trunk is tucked into the photographic canopy.
       rear.beginPath();
       for (let n = 0; n <= 24; n++) {
         const v = n / 24, p = {x:.024 * Math.sin(v * 7) - .009, y:v * .929, z:-.035};
         if (!n) rear.moveTo(px(p), py(p));
         else rear.lineTo(px(p), py(p));
       }
-      rear.strokeStyle = paint.shadow; rear.lineWidth = unit * 2.6; rear.stroke();
-      rear.strokeStyle = paint.wood; rear.lineWidth = unit * .93; rear.stroke();
-      garland(rear, false);
+      if (!hasFoliage) {
+        rear.strokeStyle = paint.shadow; rear.lineWidth = unit * 2.6; rear.stroke();
+        rear.strokeStyle = paint.wood; rear.lineWidth = unit * .93; rear.stroke();
+      }
+      surface.clearRect(0, 0, width, height);
+      garland(surface, false);
       for (const b of tree.branches) {
-        if (b.slot === -1) branch(rear, b);
+        if (b.slot === -1) branch(surface, b);
         else cacheHolder(b);
       }
-      garland(rear, true);
+      garland(surface, true);
+      if (hasFoliage) {
+        // The photograph's own soft edge clips the lowest lamps to actual needles.
+        surface.save();
+        surface.globalCompositeOperation = 'destination-in';
+        surface.drawImage(foliage, ...foliageBounds);
+        surface.restore();
+      }
+      rear.drawImage(sprigs, 0, 0, width, height);
       const starY = height * .103, radius = Math.min(height * .038, span * .127);
-      glow(rear, width * .5, starY, radius * 2.55, .64);
+      glow(rear, width * .5, starY, radius * 2.02, .64);
       star(rear, width * .5, starY, radius, .84);
       baked.clearRect(0, 0, width, height);
       baked.drawImage(underlay, 0, 0, width, height);
@@ -382,7 +422,7 @@
       if (!twinkle) return;
       for (let i = 2; i < tree.lamps.length; i += 11) {
         const p = tree.lamps[i];
-        if (p.z < -.06) continue;
+        if (p.z < -.06 || (hasFoliage && p.y > .815)) continue;
         const pulse = Math.sin(now * .00092 + p.phase + i);
         if (pulse < .77) continue;
         ctx.globalAlpha = (pulse - .77) / .23 * .82;
@@ -396,14 +436,15 @@
       const origin = height * .70;
       if (t < .33) glow(ctx, width * .5, origin, Math.max(1, span * (.05 + launch * .31)), (1 - t / .33) * .57);
       const appear = clamp(t * 16);
-      for (let i = 0; i < tree.sparks.length; i += 2) {
+      const stride = Math.max(1, Math.ceil(tree.sparks.length / (width < 520 ? 840 : 1320)));
+      for (let i = 0; i < tree.sparks.length; i += stride) {
         const p = tree.sparks[i];
         const settle = ease(clamp((t - .13 - p.delay) / .43));
         const fromX = width * .5 + p.throwX * span * launch, fromY = origin + p.throwY * height * launch;
         const arc = Math.sin(settle * Math.PI) * Math.sign(p.throwX);
         const x = lerp(fromX, p.px, settle) + arc * span * .20;
         const y = lerp(fromY, p.py, settle) - Math.abs(arc) * height * .10;
-        ctx.fillStyle = paint.fibers[settle < .65 ? (i % 6 ? 3 : 5) : p.ink];
+        ctx.fillStyle = settle < .64 ? (i % 3 ? paint.light : paint.core) : paint.fibers[Math.max(3, p.ink)];
         ctx.globalAlpha = appear * (.69 + .23 * Math.sin(p.phase));
         const size = p.size * unit * (1.35 - settle * .24);
         ctx.fillRect(x - size * .5, y - size * .5, size, size);
@@ -448,10 +489,10 @@
       width = w; height = h; scale = dpr;
       span = Math.min(width * .461, height * .488);
       unit = Math.max(.81, Math.min(1.85, Math.min(span / 160, height / 390)));
-      for (const surface of [canvas, underlay, still]) {
-        surface.width = Math.max(1, Math.round(w * dpr));
-        surface.height = Math.max(1, Math.round(h * dpr));
-        surface.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+      for (const layer of [canvas, underlay, sprigs, still]) {
+        layer.width = Math.max(1, Math.round(w * dpr));
+        layer.height = Math.max(1, Math.round(h * dpr));
+        layer.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       dirty = true;
       schedule();
@@ -497,6 +538,7 @@
       reset,
       destroy() {
         reset(); phase = 'destroyed'; observer?.disconnect();
+        foliage.onload = null;
         window.removeEventListener('resize', resize);
         document.removeEventListener('visibilitychange', visibilityChanged);
         if (motion.removeEventListener) motion.removeEventListener('change', preferenceChanged);
