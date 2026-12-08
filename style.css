@@ -8,17 +8,15 @@
   --sans: "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
 }
 * {box-sizing:border-box}
-body {margin:0; min-width:280px; background:var(--sky); color:var(--cream); font-family:var(--sans); -webkit-tap-highlight-color:transparent; isolation:isolate; overflow-x:hidden}
+body {margin:0; min-width:280px; background:#000; color:var(--cream); font-family:var(--sans); -webkit-tap-highlight-color:transparent; isolation:isolate; overflow-x:hidden}
 button {font:inherit; color:inherit; cursor:pointer; touch-action:manipulation}
 button:focus-visible {outline:2px solid var(--accent);outline-offset:5px}
 button:disabled {cursor:default}
 [hidden] {display:none!important}
 .icons {position:absolute;width:0;height:0;overflow:hidden}
 .icon {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.landscape,.night-veil,#sky {position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-.landscape {z-index:-4;background:#0b192b url("assets/night.webp") center bottom/cover no-repeat}
-.night-veil {z-index:-3;background:linear-gradient(90deg,rgba(3,11,23,.38),transparent 63%),linear-gradient(0deg,rgba(4,13,25,.72) 0%,transparent 21%,transparent 82%,rgba(4,12,24,.24))}
-#sky {z-index:-2}
+html {background:#000}
+#sky {position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .experience {max-width:1760px; min-height:100vh; min-height:100svh; margin:auto; display:flex;flex-direction:column; padding:0 clamp(24px,5.4vw,100px)}
 header {display:flex; align-items:center; justify-content:space-between; height:94px; flex:none; border-bottom:1px solid var(--line); position:relative;z-index:5}
 .brand,.controls,.theme-trigger,.sound,.recipient,.primary,.chapters,.date,.paper-head,.envelope {display:flex;align-items:center}
@@ -48,6 +46,7 @@ main {display:grid;grid-template-columns:.93fr 1.07fr;align-items:center;positio
 .recipient strong {font-weight:500;letter-spacing:.09em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:65%}
 h1 {font-family:var(--serif);font-size:clamp(82px,min(8.6vw,13.1vh),158px);line-height:.90;font-weight:400;letter-spacing:-.055em;margin:0}
 h1 span,h1 em {display:block}
+h1,.recipient,.intro {text-shadow:0 0 3px #000,0 1px 7px #000}
 h1 em {font-family:"Baskerville","Palatino Linotype","Book Antiqua",Georgia,serif;font-weight:400;margin-top:.04em;letter-spacing:-.069em;color:var(--accent);padding-right:.06em}
 :root:not([data-theme="midnight"]) h1 span {color:color-mix(in srgb,var(--accent) 34%,white)}
 .intro {font-size:clamp(14px,1.12vw,18px);font-weight:400;letter-spacing:.09em;color:#e0e1dc;margin:28px 0 28px;line-height:1.85}
@@ -62,17 +61,13 @@ h1 em {font-family:"Baskerville","Palatino Linotype","Book Antiqua",Georgia,seri
 .secondary:hover,.secondary:focus-visible {border-color:var(--accent);background:var(--accent-ink)}
 .secondary .icon {width:17px;height:17px}
 .stage {justify-self:center;position:relative;width:100%;max-width:710px;height:clamp(410px,min(43vw,66vh),700px);isolation:isolate}
-.stage canvas,.halo,#ornaments {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.halo {background:radial-gradient(ellipse at 51% 58%,rgba(var(--glow),.15),rgba(var(--glow),.045) 35%,transparent 64%);transition:opacity 1s}
+.stage canvas,#ornaments {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .gift-drop {position:absolute;left:20%;top:18%;width:60%;height:63%;z-index:1;display:grid;place-items:center;animation:gift-arrival 1.95s cubic-bezier(.18,.78,.29,1) both}
 @keyframes gift-arrival {0%,40%{transform:translate(0,-67%) scale(.15) rotate(-12deg);opacity:0}49%{opacity:1}88%{transform:translateY(2%) scale(1.01) rotate(.8deg)}100%{transform:translateY(0) scale(1) rotate(0)}}
 .parcel {width:100%;height:100%;padding:0;border:0;background:none;position:relative;transition:opacity .55s,transform .7s;animation:drift 6s 2s ease-in-out infinite}
 .parcel img {display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 15px 17px rgba(0,3,10,.48));transition:transform .4s}
 .parcel:hover img {transform:scale(1.04) rotate(-1.5deg)}
 @keyframes drift {50%{transform:translateY(-6px)}}
-.santa-flight {pointer-events:none;position:absolute;z-index:2;top:2%;left:50%;width:130px;opacity:0;animation:delivery 2.35s linear both}
-.santa-flight img {width:100%;height:auto;display:block}
-@keyframes delivery {0%{transform:translate(-20vw,26px) rotate(-4deg);opacity:0}12%{opacity:.86}70%{opacity:.9}100%{transform:translate(31vw,-18px) rotate(-4deg);opacity:0}}
 .postmark {position:absolute;width:126px;right:1.2%;bottom:6%;opacity:.63;pointer-events:none;transform:rotate(-9deg)}
 body:not([data-state="arrival"]) .gift-drop {pointer-events:none}
 body:not([data-state="arrival"]) .parcel {animation:none;opacity:0;transform:scale(.6)}
@@ -138,12 +133,11 @@ body.modal-open {overflow:hidden}
   .intro {order:3;margin:0 0 14px;font-size:13px;letter-spacing:.06em;text-align:center}
   .card-actions {order:4;align-self:center;justify-content:center;gap:8px}.card-actions .primary {font-size:14px;min-height:46px;padding:10px 16px}
   .gift-drop{width:61%;left:19.5%}
-  .santa-flight{top:0;width:86px}.postmark{display:none}
+  .postmark{display:none}
   footer {height:58px;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px)}
   .date{display:none}.chapters li{font-size:11px;letter-spacing:.04em}.chapters li span{font-size:13px;margin-right:5px}.chapters li:not(:last-child)::after{width:17px;margin:0 10px}
   .envelope{bottom:-20px;font-size:12px;min-height:32px;padding:5px 9px}.envelope .icon{width:16px;height:16px}
   body:not([data-state="arrival"]) .stage {margin-bottom:30px}
-  .landscape {background-position:63% bottom}
 }
 @media(max-width:360px){.experience{padding:0 15px}.brand{gap:6px}.brand>span:first-of-type{font-size:23px}.brand>svg{width:22px;height:22px}.theme-trigger{white-space:nowrap;letter-spacing:0;padding:0 8px;gap:5px}.controls{gap:6px}.chapters li:not(:last-child)::after{margin:0 7px;width:12px}.stage{height:clamp(220px,39svh,330px)}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.santa-flight{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

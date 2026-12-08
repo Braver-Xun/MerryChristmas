@@ -174,6 +174,7 @@
     experience.setAttribute("inert", "");
     document.body.classList.add("modal-open");
     tree.setPaused(true);
+    syncNight();
     $("#dismiss").focus({preventScroll:true});
   }
   function showLetter(trigger) {
@@ -367,6 +368,7 @@
     experience.removeAttribute("inert");
     document.body.classList.remove("modal-open");
     tree.setPaused(false);
+    syncNight();
     chapter(1);
     previousFocus?.focus({preventScroll:true});
     closing = false;
@@ -387,7 +389,7 @@
     else if (!event.shiftKey && document.activeElement === last) {event.preventDefault();visible[0].focus()}
   });
 
-  // Seed the printed stars so their positions stay fixed when the phone is rotated.
+  // The gold dust around the arrival parcel stays in fixed positions.
   function randomStream(seed) {
     return () => {seed = (Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296};
   }
@@ -408,18 +410,9 @@
     ctx.quadraticCurveTo(x-r*.08,y+r*.1,x-r*.69,y);
     ctx.quadraticCurveTo(x-r*.08,y-r*.1,x,y-r);ctx.fill();
   }
-  function drawNight() {
-    const sky = canvasFrame($("#sky"));
+  function drawParcelDust() {
     const magic = canvasFrame($("#magic"));
     const rgb = "229,200,145";
-    if (sky) {
-      const {ctx,w,h} = sky;
-      const rand = randomStream(680);
-      for (let i=0;i<Math.min(200,w*.14);i++) {
-        const x=rand()*w,y=rand()*h*.79;
-        spark(ctx,x,y,.6+rand()**5*3.3,"rgba(" + rgb + "," + (.2+rand()*.52) + ")");
-      }
-    }
     if (!magic) return;
     const {ctx,w,h} = magic;
     const rand = randomStream(2525);
@@ -444,14 +437,73 @@
       else{ctx.fillStyle="rgba("+rgb+","+(.2+rand()*.65)+")";ctx.beginPath();ctx.arc(x,y,.45+rand()*.8,0,Math.PI*2);ctx.fill()}
     }
   }
+
+  const sky = $("#sky");
+  const nightContext = sky.getContext("2d", {alpha:false});
+  const nightPeriod = 9600;
+  let nightElapsed = window.NoelNight.startPhase * nightPeriod;
+  let nightStart = null;
+  let nightFrame = 0, nightPaintedAt = -Infinity;
+  let skyWidth = 0, skyHeight = 0;
+
+  function paintNight(now) {
+    if (!nightContext || !skyWidth || !skyHeight) return;
+    const elapsed = nightElapsed + (nightStart === null ? 0 : now - nightStart);
+    const phase = motion.matches ? window.NoelNight.stillPhase : (elapsed % nightPeriod) / nightPeriod;
+    window.NoelNight.paint(nightContext, skyWidth, skyHeight, phase);
+  }
+  function animateNight(now) {
+    if (now - nightPaintedAt >= 32) {
+      paintNight(now);
+      nightPaintedAt = now;
+    }
+    nightFrame = requestAnimationFrame(animateNight);
+  }
+  function syncNight() {
+    if (!nightContext) return;
+    const now = performance.now();
+    if (document.hidden || !modal.hidden || motion.matches) {
+      cancelAnimationFrame(nightFrame);
+      nightFrame = 0;
+      if (nightStart !== null) nightElapsed += now - nightStart;
+      nightStart = null;
+      if (motion.matches && !document.hidden) paintNight(now);
+    } else if (!nightFrame) {
+      nightStart = now;
+      nightPaintedAt = -Infinity;
+      nightFrame = requestAnimationFrame(animateNight);
+    }
+  }
+  function resizeNight() {
+    if (!nightContext) return;
+    skyWidth = sky.clientWidth;
+    skyHeight = sky.clientHeight;
+    if (!skyWidth || !skyHeight) return;
+    const scale = Math.min(devicePixelRatio || 1, 1.75, Math.sqrt(2400000 / (skyWidth * skyHeight)));
+    const w = Math.round(skyWidth * scale), h = Math.round(skyHeight * scale);
+    if (sky.width !== w || sky.height !== h) {
+      sky.width = w;
+      sky.height = h;
+    }
+    nightContext.setTransform(w / skyWidth,0,0,h / skyHeight,0,0);
+    paintNight(performance.now());
+  }
   setTheme(config.theme);
-  drawNight();
+  resizeNight();
+  syncNight();
+  document.addEventListener("visibilitychange", syncNight);
+  if (motion.addEventListener) motion.addEventListener("change", syncNight);
+  else motion.addListener(syncNight);
   function resizeScene() {
-    drawNight();
+    drawParcelDust();
     positionOrnaments();
   }
-  if ("ResizeObserver" in window) new ResizeObserver(resizeScene).observe($("#stage"));
-  window.addEventListener("resize", resizeScene, {passive:true});
+  resizeScene();
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(resizeScene).observe($("#stage"));
+    new ResizeObserver(resizeNight).observe(sky);
+  }
+  window.addEventListener("resize", () => {resizeNight(); resizeScene();}, {passive:true});
   const shared = /^#gif=([a-z]+)\.(\d{1,2})$/.exec(location.hash);
   if (shared && Object.prototype.hasOwnProperty.call(themes, shared[1]) && Number(shared[2]) < (1 << photos.length)) {
     const selected = allPhotoIndices.filter(i => Number(shared[2]) & (1 << i));

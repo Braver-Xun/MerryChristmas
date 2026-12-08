@@ -3,20 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#091626">
+  <meta name="theme-color" content="#000000">
   <meta name="description" content="一封可以亲手拆开的圣诞来信。让藏在礼物里的回忆，点亮属于你的圣诞树。">
   <meta property="og:title" content="Noël Post · 有一份圣诞礼物寄给你">
   <meta property="og:description" content="轻轻拆开礼物，看看我们共同的回忆。">
   <title>Noël Post · 有一份圣诞礼物寄给你</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=keepsake-1">
+  <link rel="stylesheet" href="style.css?v=firework-night">
   <link rel="stylesheet" href="ornaments.css?v=keepsake-1">
   <script defer src="card-config.js"></script>
   <script defer src="themes.js?v=fixed-sky"></script>
   <script defer src="tree.js?v=keepsake-1"></script>
   <script defer src="ornaments.js?v=keepsake-1"></script>
-  <script defer src="gif-export.js?v=keepsake-1"></script>
-  <script defer src="app.js?v=keepsake-1"></script>
+  <script defer src="night.js?v=firework-night"></script>
+  <script defer src="gif-export.js?v=firework-night"></script>
+  <script defer src="app.js?v=firework-night"></script>
 </head>
 <body data-state="arrival">
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -32,8 +33,6 @@
     <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></symbol>
     <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4.7 10a7.5 7.5 0 1 1 .5 6M4.5 4.7V10h5.3"/></symbol>
   </svg>
-  <div class="landscape" aria-hidden="true"></div>
-  <div class="night-veil" aria-hidden="true"></div>
   <canvas id="sky" aria-hidden="true"></canvas>
   <div class="experience">
     <header>
@@ -58,8 +57,6 @@
         </div>
       </section>
       <div class="stage" id="stage">
-        <div class="santa-flight" aria-hidden="true"><img src="assets/sleigh.svg" alt=""></div>
-        <div class="halo" aria-hidden="true"></div>
         <canvas id="magic" aria-hidden="true"></canvas>
         <div class="gift-drop">
           <button id="parcel" aria-label="拆开圣诞礼物" class="parcel">

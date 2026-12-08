@@ -89,23 +89,11 @@
     lines.forEach((line, i) => ctx.fillText(line, WIDTH / 2, y + i * 18));
   }
 
-  async function backdrop(config, color, signal) {
-    const back = surface(WIDTH, HEIGHT);
-    const ctx = back.getContext('2d', { alpha: false });
-    const css = getComputedStyle(document.querySelector('.landscape')).backgroundImage;
-    const url = /^url\(["']?(.*?)["']?\)$/.exec(css)?.[1];
-    if (!url) throw new Error('雪景图片未能载入。');
-    const image = await loadImage(url, signal);
-    const scale = Math.max(WIDTH / image.naturalWidth, HEIGHT / image.naturalHeight);
-    const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
-    ctx.drawImage(image, (WIDTH - w) * .63, HEIGHT - h, w, h);
-    const veil = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-    veil.addColorStop(0, 'rgba(4,12,24,.48)');
-    veil.addColorStop(.29, 'rgba(4,12,24,.06)');
-    veil.addColorStop(.73, 'rgba(4,12,24,.09)');
-    veil.addColorStop(1, 'rgba(4,12,24,.90)');
-    ctx.fillStyle = veil;
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  function lettering(config, color) {
+    const overlay = surface(WIDTH, HEIGHT);
+    const ctx = overlay.getContext('2d');
+    ctx.shadowColor = 'rgba(0,0,0,.95)';
+    ctx.shadowBlur = 3;
     ctx.textAlign = 'center';
     ctx.fillStyle = '#faf2de';
     ctx.font = 'italic 39px Georgia, "Times New Roman", serif';
@@ -129,7 +117,7 @@
     ctx.fillStyle = '#d7d1c3';
     ctx.font = '12px Georgia, serif';
     ctx.fillText('Noël Post   ·   ' + (config.date || 'December 25'), WIDTH / 2, 657, WIDTH - 60);
-    return back;
+    return overlay;
   }
 
   function drawOrnament(ctx, anchor, angle, asset, opened, size) {
@@ -152,16 +140,21 @@
     ctx.restore();
   }
 
-  // Build one palette from the fully composed first frame, so a photograph
-  // or patch of sky keeps the same indexed colors throughout the animation.
+  // Use the same palette for every frame, including the different colors of
+  // later firework bursts. Index zero stays exactly black on every theme.
   const bin = (r, g, b) => ((r >>> 3) << 11) | ((g >>> 2) << 5) | (b >>> 3);
-  function makePalette(data) {
+  function histogram() {
     const count = new Uint32Array(65536);
-    const red = new Float64Array(count.length), green = red.slice(), blue = red.slice();
+    return {count, red: new Uint32Array(count.length), green: new Uint32Array(count.length), blue: new Uint32Array(count.length)};
+  }
+  function sampleColors({count, red, green, blue}, data) {
     for (let i = 0; i < data.length; i += 4) {
       const k = bin(data[i], data[i+1], data[i+2]);
+      if (k === 0) continue;
       count[k]++; red[k] += data[i]; green[k] += data[i+1]; blue[k] += data[i+2];
     }
+  }
+  function makePalette({count, red, green, blue}) {
     const colors = [];
     for (let i = 0; i < count.length; i++) {
       if (count[i]) colors.push([red[i] / count[i], green[i] / count[i], blue[i] / count[i], Math.sqrt(count[i])]);
@@ -181,7 +174,7 @@
       return { values, weight, axis: ranges.indexOf(range), score: weight * range };
     }
     const boxes = [box(colors)];
-    while (boxes.length < TRANSPARENT) {
+    while (boxes.length < TRANSPARENT - 1) {
       let index = 0;
       for (let i = 1; i < boxes.length; i++) if (boxes[i].score > boxes[index].score) index = i;
       const {values, weight, axis} = boxes[index];
@@ -196,10 +189,11 @@
     boxes.forEach(({values, weight}, i) => {
       for (let c = 0; c < 3; c++) {
         const sum = values.reduce((total, v) => total + v[c] * v[3], 0);
-        rgb[i * 3 + c] = Math.round(sum / weight);
+        rgb[(i + 1) * 3 + c] = Math.round(sum / weight);
       }
     });
     const lookup = new Int16Array(65536).fill(-1);
+    lookup[0] = 0;
     function index(r, g, b) {
       const key = bin(r, g, b);
       if (lookup[key] >= 0) return lookup[key];
@@ -208,7 +202,7 @@
       g = count[key] ? green[key] / count[key] : (g & 252) + 2;
       b = count[key] ? blue[key] / count[key] : (b & 248) + 4;
       let nearest = 0, distance = Infinity;
-      for (let i = 0; i < boxes.length; i++) {
+      for (let i = 0; i <= boxes.length; i++) {
         const dr = r - rgb[i*3], dg = g - rgb[i*3+1], db = b - rgb[i*3+2];
         const d = 2 * dr*dr + 3 * dg*dg + 2 * db*db;
         if (d < distance) { distance = d; nearest = i; }
@@ -300,7 +294,7 @@
     const color = window.NOEL_THEMES[id].light;
     const photos = config.photos.slice(0, 6);
     const selected = new Set(opened ?? photos.map((_, i) => i));
-    const back = await backdrop(config, color, signal);
+    const textLayer = lettering(config, color);
     const assets = [];
     let glass;
     for (let i = 0; i < photos.length; i++) {
@@ -318,30 +312,41 @@
     const ctx = frame.getContext('2d', {alpha: false, willReadFrequently: true});
     const delay = Math.round(window.ChristmasTree.loopDuration / FRAMES / 10);
     const chunks = [];
-    let palette, previous;
+    function render(phase) {
+      // The first frame doubles as the thumbnail in chat and photo albums.
+      window.NoelNight.paint(ctx, WIDTH, HEIGHT, phase + window.NoelNight.stillPhase);
+      player.draw(phase);
+      ctx.drawImage(fir, TREE.x, TREE.y);
+      for (let i = 0; i < assets.length; i++) {
+        drawOrnament(ctx, player.anchor(i, phase), TILT[i], assets[i], selected.has(i), 46);
+      }
+      ctx.drawImage(textLayer, 0, 0);
+      return ctx.getImageData(0, 0, WIDTH, HEIGHT).data;
+    }
+    let previous;
     try {
+      const sampleFrames = 12;
+      const work = FRAMES + sampleFrames;
+      const samples = histogram();
+      for (let n = 0; n < sampleFrames; n++) {
+        check(signal);
+        sampleColors(samples, render(n / sampleFrames));
+        onProgress?.((n + 1) / work);
+        await pause();
+      }
+      const palette = makePalette(samples);
+      chunks.push(Uint8Array.from([...ascii('GIF89a'), ...word(WIDTH), ...word(HEIGHT), 0xf7, 0, 0]),
+        palette.rgb, Uint8Array.from([0x21, 0xff, 11, ...ascii('NETSCAPE2.0'), 3, 1, 0, 0, 0]));
       for (let n = 0; n < FRAMES; n++) {
         check(signal);
-        const phase = n / FRAMES;
-        player.draw(phase);
-        ctx.drawImage(back, 0, 0);
-        ctx.drawImage(fir, TREE.x, TREE.y);
-        for (let i = 0; i < assets.length; i++) {
-          drawOrnament(ctx, player.anchor(i, phase), TILT[i], assets[i], selected.has(i), 46);
-        }
-        const data = ctx.getImageData(0, 0, WIDTH, HEIGHT).data;
-        if (!palette) {
-          palette = makePalette(data);
-          chunks.push(Uint8Array.from([...ascii('GIF89a'), ...word(WIDTH), ...word(HEIGHT), 0xf7, 0, 0]),
-            palette.rgb, Uint8Array.from([0x21, 0xff, 11, ...ascii('NETSCAPE2.0'), 3, 1, 0, 0, 0]));
-        }
+        const data = render(n / FRAMES);
         const indexed = new Uint8Array(WIDTH * HEIGHT);
         for (let i = 0, j = 0; i < data.length; i += 4, j++) {
           indexed[j] = palette.index(data[i], data[i+1], data[i+2]);
         }
         encodeFrame(chunks, indexed, previous, delay);
         previous = indexed;
-        onProgress?.((n + 1) / FRAMES);
+        onProgress?.((sampleFrames + n + 1) / work);
         await pause();
       }
       check(signal);
@@ -349,7 +354,7 @@
       return new Blob(chunks, { type: 'image/gif' });
     } finally {
       player.destroy?.();
-      for (const canvas of [fir, frame, back, ...assets]) {
+      for (const canvas of [fir, frame, textLayer, ...assets]) {
         if (canvas instanceof HTMLCanvasElement) canvas.width = canvas.height = 1;
       }
     }
