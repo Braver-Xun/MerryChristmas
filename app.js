@@ -453,6 +453,10 @@
     window.NoelNight.paint(nightContext, skyWidth, skyHeight, phase);
   }
   function animateNight(now) {
+    if (document.hidden || !modal.hidden || motion.matches) {
+      syncNight();
+      return;
+    }
     if (now - nightPaintedAt >= 32) {
       paintNight(now);
       nightPaintedAt = now;

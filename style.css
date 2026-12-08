@@ -62,16 +62,16 @@ h1 em {font-family:"Baskerville","Palatino Linotype","Book Antiqua",Georgia,seri
 .secondary .icon {width:17px;height:17px}
 .stage {justify-self:center;position:relative;width:100%;max-width:710px;height:clamp(410px,min(43vw,66vh),700px);isolation:isolate}
 .stage canvas,#ornaments {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.gift-drop {position:absolute;left:20%;top:18%;width:60%;height:63%;z-index:1;display:grid;place-items:center;animation:gift-arrival 1.95s cubic-bezier(.18,.78,.29,1) both}
-@keyframes gift-arrival {0%,40%{transform:translate(0,-67%) scale(.15) rotate(-12deg);opacity:0}49%{opacity:1}88%{transform:translateY(2%) scale(1.01) rotate(.8deg)}100%{transform:translateY(0) scale(1) rotate(0)}}
-.parcel {width:100%;height:100%;padding:0;border:0;background:none;position:relative;transition:opacity .55s,transform .7s;animation:drift 6s 2s ease-in-out infinite}
-.parcel img {display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 15px 17px rgba(0,3,10,.48));transition:transform .4s}
+.gift-drop {position:absolute;left:20%;top:18%;width:60%;height:63%;z-index:2;display:grid;place-items:center;animation:gift-arrival 1.95s cubic-bezier(.18,.78,.29,1) both}
+@keyframes gift-arrival {0%,39.9%{visibility:hidden;transform:translate(0,-67%) scale(.15) rotate(-12deg)}40%{visibility:visible;transform:translate(0,-67%) scale(.15) rotate(-12deg)}88%{transform:translateY(2%) scale(1.01) rotate(.8deg)}100%{transform:translateY(0) scale(1) rotate(0)}}
+.parcel {width:100%;height:100%;padding:0;border:0;background:none;position:relative;animation:drift 6s 2s ease-in-out infinite}
+.parcel img {display:block;width:100%;height:100%;object-fit:contain;filter:url(#parcel-solid) drop-shadow(0 15px 17px rgba(0,3,10,.48));transition:transform .4s}
 .parcel:hover img {transform:scale(1.04) rotate(-1.5deg)}
 @keyframes drift {50%{transform:translateY(-6px)}}
 .postmark {position:absolute;width:126px;right:1.2%;bottom:6%;opacity:.63;pointer-events:none;transform:rotate(-9deg)}
 body:not([data-state="arrival"]) .gift-drop {pointer-events:none}
-body:not([data-state="arrival"]) .parcel {animation:none;opacity:0;transform:scale(.6)}
-#magic {z-index:2;transition:opacity .7s}
+body:not([data-state="arrival"]) .parcel {animation:none;visibility:hidden;transform:scale(.12);transition:transform .32s,visibility 0s .32s}
+#magic {z-index:1;transition:opacity .7s}
 body:not([data-state="arrival"]) #magic {opacity:0}
 #tree {z-index:2}
 #ornaments {z-index:3}

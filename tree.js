@@ -34,8 +34,8 @@
     };
   }
 
-  function randomSource() {
-    let state = 228753;
+  function randomSource(seed = 228753) {
+    let state = seed;
     return () => {
       state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
       return state / 4294967296;
@@ -111,6 +111,22 @@
       }
     }
 
+    // Choose needles before adding the ribbon. Use a separate seed so the
+    // original arrangement of branches, lights and hanging points is preserved.
+    const driftRandom = randomSource(310725);
+    const fixedBulbs = new Set(bulbs);
+    const driftGroups = Array.from({length: 18}, () => []);
+    for (const p of points) {
+      if (fixedBulbs.has(p) || p.z < -.26 || driftRandom() > .25) continue;
+      p.drift = {
+        phaseX: driftRandom() * TAU, phaseY: driftRandom() * TAU,
+        xRate: 1 + Math.floor(driftRandom() * 2), yRate: 1 + Math.floor(driftRandom() * 2),
+        xRange: .85 + driftRandom() * 2.4, yRange: .7 + driftRandom() * 1.8
+      };
+      const opacityBand = Math.min(2, Math.floor((p.opacity - .39) / .2));
+      driftGroups[p.ink * 3 + opacityBand].push(p);
+    }
+
     // The close double strand wraps round the branches, crossing in and out of view.
     for (let i = 0; i <= 640; i++) {
       const u = i / 640;
@@ -128,7 +144,7 @@
       }
     }
     points.sort((a, b) => a.z - b.z);
-    return { points, stems, bulbs };
+    return { points, stems, bulbs, driftGroups };
   }
 
   function create(canvas, snapshot) {
@@ -141,6 +157,7 @@
     let width = 0, height = 0, span = 0, unit = 1, scale = 1;
     let phase = 'hidden', raf = 0, started = 0, lastPaint = -100;
     let done = null, dirty = true, idleStarted = 0, pausedAt = null;
+    let driftingLayer = false;
     const pointY = p => height * (.138 + p.y * .761 + p.z * .040);
     const pointX = p => width * .5 + p.x * span;
     // These are existing ends of the original, seeded branches. The first
@@ -148,28 +165,11 @@
     const tips = [16, 51, 112, 61, 100, 59].map(i => model.stems[i][2]);
     const returning = new Map();
 
-    // Lean around the foot of the trunk. A branch and the object tied to it
-    // always use the same transform, including in a saved animation.
-    function windAt(turn, moving) {
-      const theta = (turn - Math.floor(turn)) * TAU;
-      const wave = moving ? Math.sin(theta) : 0;
-      const lean = .034 * wave + (moving ? .005 * Math.sin(theta * 2) : 0);
-      const dip = -.014 * wave;
-      return {theta, moving, lean, dip, dx: height * .86 * lean, dy: -width * .5 * dip};
-    }
-
-    function tipMotion(index, wind) {
-      const tip = tips[index] || tips[0];
-      const x = pointX(tip), y = pointY(tip);
-      const angle = wind.moving ? Math.sin(wind.theta - .44 - index * .17) * (4 + index % 3) : 0;
-      return {dx: wind.dx - y * wind.lean, dy: wind.dy + x * wind.dip, angle};
-    }
-
     function anchor(index) {
-      resize();
+      if (!snapshot) resize();
       const tip = tips[index] || tips[0];
       return { x: width ? pointX(tip) / width : .5 + tip.x * .43,
-        y: .138 + tip.y * .761 + tip.z * .040 };
+        y: .138 + tip.y * .761 + tip.z * .040, angle: 0 };
     }
 
     function movement(index, dy) {
@@ -243,8 +243,9 @@
       target.fill();
     }
 
-    function bake() {
-      if (!dirty || !width || !height) return;
+    function bake(drifting) {
+      if ((!dirty && drifting === driftingLayer) || !width || !height) return;
+      driftingLayer = drifting;
       dirty = false;
       base.clearRect(0, 0, width, height);
       base.strokeStyle = theme.branch;
@@ -260,6 +261,7 @@
         p.px = pointX(p);
         p.py = pointY(p);
         p.size = Math.max(.56, p.radius * (1.49 + p.z * .25) * unit);
+        if (drifting && p.drift) continue;
         base.globalAlpha = p.opacity;
         base.fillStyle = theme.needles[p.ink];
         base.beginPath();
@@ -278,29 +280,32 @@
       glow(base, x, y, crown * .4, .96);
     }
 
-    function drawStill(wind, returnTime) {
-      ctx.clearRect(0, 0, width, height);
-      ctx.save();
-      ctx.transform(1, wind.dip, -wind.lean, 1, wind.dx, wind.dy);
-      ctx.drawImage(still, 0, 0, width, height);
-      if (wind.moving) {
-        for (let i = 0; i < model.bulbs.length; i++) {
-          const p = model.bulbs[i];
-          if (p.z < -.04) continue;
-          // The light reaches neighbouring branch tiers at slightly different
-          // times. Only the existing bulbs catch it; the night sky stays still.
-          const crest = (.5 + .5 * Math.cos(wind.theta + p.y * TAU + p.x * .8)) ** 5;
-          const flicker = .5 + .5 * Math.cos(wind.theta * 2 + p.phase);
-          const intensity = crest * (.5 + .5 * flicker);
-          if (intensity < .16) continue;
-          glow(ctx, p.px, p.py, (3.4 + intensity * 4) * unit, .52 * intensity);
-          ctx.globalAlpha = intensity * .93;
-          star(ctx, p.px, p.py, (1.9 + (i % 4) * .55 + intensity * .9) * unit);
-          ctx.globalAlpha = 1;
+    function drawDriftingNeedles(turn) {
+      const t = (turn - Math.floor(turn)) * TAU;
+      // All paths close after one loop, but each needle has its own phase,
+      // radius and pace. Batch by pigment and opacity for a light mobile draw.
+      for (let i = 0; i < model.driftGroups.length; i++) {
+        ctx.fillStyle = theme.needles[Math.floor(i / 3)];
+        ctx.globalAlpha = .49 + .2 * (i % 3);
+        ctx.beginPath();
+        for (const p of model.driftGroups[i]) {
+          const m = p.drift;
+          const x = p.px + m.xRange * unit * (.76 * Math.sin(m.xRate*t + m.phaseX) + .24 * Math.cos(3*t + m.phaseY));
+          const y = p.py + m.yRange * unit * (.79 * Math.cos(m.yRate*t + m.phaseY) + .21 * Math.sin(3*t + m.phaseX));
+          const radius = p.size * .5;
+          ctx.moveTo(x + radius, y);
+          ctx.arc(x, y, radius, 0, TAU);
         }
+        ctx.fill();
       }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawSettled(turn, returnTime) {
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(still, 0, 0, width, height);
+      if (driftingLayer) drawDriftingNeedles(turn);
       if (returnTime !== undefined && returning.size) drawReturns(returnTime);
-      ctx.restore();
     }
 
     function drawFormation(t) {
@@ -346,14 +351,12 @@
       const elapsed = now - started;
       const finished = forming && (elapsed >= 2350 || motion.matches);
       if (dirty || finished || now - lastPaint >= 31) {
-        bake();
+        bake((!forming || finished) && !motion.matches);
         lastPaint = now;
         if (forming && !finished) drawFormation(clamp(elapsed / 2350));
         else {
           if (finished) idleStarted = now;
-          const wind = windAt((now - idleStarted) / loopDuration, !motion.matches);
-          drawStill(wind, now);
-          canvas.dispatchEvent(new CustomEvent('tree-breeze', {detail: tips.map((_, i) => tipMotion(i, wind))}));
+          drawSettled((now - idleStarted) / loopDuration, now);
           if (finished) {
             phase = 'shown';
             settleRequest();
@@ -409,15 +412,8 @@
     if (snapshot) {
       sizeSurfaces(snapshot.width, snapshot.height, 1);
       theme = paletteFor(snapshot.theme);
-      bake();
-      return {
-        draw(turn) { drawStill(windAt(turn, true)); },
-        anchor(index, turn) {
-          const tip = tips[index] || tips[0];
-          const pose = tipMotion(index, windAt(turn, true));
-          return {x: (pointX(tip) + pose.dx) / width, y: (pointY(tip) + pose.dy) / height, angle: pose.angle};
-        }
-      };
+      bake(true);
+      return {draw: turn => drawSettled(turn), anchor};
     }
     const observer = window.ResizeObserver ? new ResizeObserver(resize) : null;
     if (observer) observer.observe(canvas);

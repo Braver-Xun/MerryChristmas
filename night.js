@@ -12,14 +12,18 @@
   }
   // Ground launch, high point, and the size and colour of each shell.
   const shells = [
-    { start: .00, x: .165, y: .29, slide: .058, size: .179, kind: 'chrysanthemum', inks: ['#ffbe8a', '#f49783', '#ffe6c3'] },
-    { start: .125, x: .835, y: .245, slide: -.075, size: .183, kind: 'willow', inks: ['#f9d396', '#ffc681', '#fff2d0'] },
-    { start: .52, x: .115, y: .52, slide: .04, size: .119, kind: 'ring', inks: ['#a6c9de', '#d5c4ec', '#e0f2f7'] },
-    { start: .70, x: .876, y: .475, slide: -.045, size: .127, kind: 'chrysanthemum', inks: ['#f1ae9e', '#cea2bb', '#ffdec1'] }
+    { start: .00, x: .165, y: .29, phoneY: .34, slide: .058, size: .179, kind: 'chrysanthemum', inks: ['#ffbe8a', '#f49783', '#ffe6c3'] },
+    { start: .125, x: .835, y: .245, phoneY: .16, slide: -.075, size: .183, kind: 'willow', inks: ['#f9d396', '#ffc681', '#fff2d0'] },
+    { start: .25, x: .94, y: .58, slide: -.025, size: .083, kind: 'ring', small: true, inks: ['#a1c5dd', '#bbcee6', '#e0f2f7'] },
+    { start: .375, x: .12, y: .125, slide: -.059, size: .096, kind: 'willow', small: true, inks: ['#e6c78f', '#d5a77a', '#ffe3b6'] },
+    { start: .50, x: .115, y: .52, slide: .04, size: .119, kind: 'ring', inks: ['#a6c9de', '#d5c4ec', '#e0f2f7'] },
+    { start: .625, x: .79, y: .29, phoneY: .35, slide: .076, size: .087, kind: 'chrysanthemum', small: true, inks: ['#e6b49e', '#dd9683', '#ffddaf'] },
+    { start: .75, x: .876, y: .475, slide: -.045, size: .127, kind: 'chrysanthemum', inks: ['#f1ae9e', '#cea2bb', '#ffdec1'] },
+    { start: .875, x: .083, y: .64, slide: .047, size: .08, kind: 'willow', small: true, inks: ['#e1c19c', '#d6a39a', '#ffe4d2'] }
   ];
   const rng = seeded(25122026);
   for (const shell of shells) {
-    const count = shell.kind === 'ring' ? 46 : 65;
+    const count = shell.small ? 34 : shell.kind === 'ring' ? 46 : 65;
     shell.rays = Array.from({length:count}, (_, i) => {
       const angle = (i + rng() * .62) / count * TAU;
       const radius = shell.kind === 'ring' ? .93 + rng() * .08 : .30 + Math.sqrt(rng()) * .73;
@@ -47,14 +51,12 @@
 
   function firework(ctx, w, h, phase, shell) {
     const age = cycle(phase - shell.start);
-    const ascent = .166, after = .36;
+    const ascent = shell.small ? .122 : .166, after = shell.small ? .238 : .36;
     if (age >= ascent + after) return;
     const unit = Math.min(1.55, Math.max(.78, Math.min(w, h) / 550));
     // Leave the greeting a clear strip on tall phones, where it sits between the bursts.
     const tallPhone = w <= 700 && h / w >= 1.65;
-    let skyY = shell.y;
-    if (tallPhone && shell === shells[0]) skyY = .34;
-    if (tallPhone && shell === shells[1]) skyY = .16;
+    const skyY = tallPhone && shell.phoneY ? shell.phoneY : shell.y;
     const cx = w * shell.x, cy = h * skyY;
     const span = Math.min(Math.min(w, h) * shell.size, 164);
     if (age < ascent) {
@@ -165,7 +167,14 @@
     return dst;
   }
 
-  let sleigh, deer;
+  // Three staggered collars rise toward the leader, keeping each head and its
+  // antlers clear of the next animal, even on a narrow portrait card.
+  const hitch = [
+    {x:99, y:2, scale:.91, offset:.1, coat:'#ce925f', legs:'M21 43L13 49L6 46L2 48M26 44L20 55L11 61M44 44L52 51L63 48L70 43M49 42L59 46L63 39'},
+    {x:173, y:-11, scale:.94, offset:2.1, coat:'#e6bc87', legs:'M20 44L15 54L4 58M27 44L25 52L18 62M44 44L54 45L61 36M49 42L59 45L68 38'},
+    {x:249, y:-23, scale:1, offset:4.4, coat:'#e7a370', legs:'M21 43L15 50L8 52L3 58M28 44L22 54L13 60M46 44L55 49L61 47L68 39M49 42L58 44L64 37'}
+  ];
+  let sleigh, reindeer;
   function makeTeam() {
     const gold = '#f2be77', frost = '#fff1d6';
     sleigh = particleSprite(92, 72, [
@@ -182,21 +191,31 @@
       ['M22 57L25 64M61 55L66 61M6 63Q9 68 25 66L72 61Q84 59 87 53', frost, 2],
       ['M28 51Q40 54 57 51', gold, 1.15]
     ], 588);
-    deer = particleSprite(78, 66, [
-      ['M12 37Q17 29 29 30Q38 30 45 32Q48 28 51 21L53 17L54 12L57 17Q60 15 64 19L66 22L72 22L74 24L71 27L64 27L59 32Q57 39 52 42Q48 47 39 46L26 43L19 44L15 47L11 43L7 41L3 34Q9 38 12 37Z', '#e3a56d'],
-      ['M21 43L15 50L8 52L3 58M28 44L22 54L13 60M46 44L55 49L61 47L68 39M49 42L58 44L64 37', '#efbf85', 2.2],
+    reindeer = hitch.map((animal, i) => particleSprite(78, 66, [
+      ['M12 37Q17 29 29 30Q38 30 45 32Q48 28 51 21L53 17L54 12L57 17Q60 15 64 19L66 22L72 22L74 24L71 27L64 27L59 32Q57 39 52 42Q48 47 39 46L26 43L19 44L15 47L11 43L7 41L3 34Q9 38 12 37Z', animal.coat],
+      [animal.legs, '#efbf85', 2.2],
       ['M59 18Q54 13 52 4M55 12L48 8M53 7L55 2M61 17L65 8L66 3M64 12L70 8M63 12L61 6', gold, 1.75],
       ['M52 27Q56 29 60 29M46 37L49 34', frost, 1.9],
-      ['M71 24L74 23', '#ff7865', 2.1]
-    ], 923);
+      ['M71 24L74 23', i === 2 ? '#ff7865' : '#d7ad7c', 2.1]
+    ], 923 + i * 51));
+  }
+
+  function rein(ctx, x, y, toX, toY) {
+    const steps = Math.ceil((toX - x) / 1.7);
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      point(ctx, x + (toX - x) * u, y + (toY - y) * u + 4.6 * Math.sin(Math.PI * u),
+        .51, '#f5d2a2', .76);
+    }
   }
 
   function team(ctx, w, h, phase) {
     const t = cycle(phase + .12);
-    const size = Math.min(210, Math.max(124, w * .37));
-    const scale = size / 177;
-    const x = -size * 1.2 + (w + size * 2.25) * t;
-    if (x + size < -1 || x - size * .52 >= w) return;
+    const size = Math.min(334, w * .69);
+    const scale = size / 327;
+    const wake = 92 * scale + 6;
+    const x = -size - wake + (w + size + 2 * wake) * t;
+    if (x + size + 4 < 0 || x - wake >= w) return;
     if (!sleigh) makeTeam();
     const y = h * (.46 - .11 * t + .021 * Math.sin(TAU * t)) - 28 * scale;
     ctx.save();
@@ -212,15 +231,25 @@
         .45 + .52 * (.5 + .5 * Math.cos(k)), i % 5 ? '#e8c189' : '#fff2d8', (1 - u) ** 1.8 * .75);
     }
     ctx.globalAlpha = 1;
-    const bob = Math.sin(TAU * phase * 3) * 1.5;
-    for (let i = 0; i < 46; i++) {
-      const u = i / 45;
-      point(ctx, 69 + 84 * u, 30 - 12 * u + 5.2 * Math.sin(Math.PI * u) + bob * u,
-        .49, '#f5d2a2', .76);
+    const stride = TAU * phase * 5;
+    let handX = 69, handY = 30;
+    for (const animal of hitch) {
+      const beat = Math.sin(stride + animal.offset);
+      const collarX = animal.x + 53 * animal.scale, collarY = animal.y + 31 * animal.scale + beat * 2.6;
+      rein(ctx, handX, handY, collarX, collarY);
+      handX = collarX; handY = collarY;
     }
     ctx.globalAlpha = 1;
     ctx.drawImage(sleigh, 0, 0, 92, 72);
-    ctx.drawImage(deer, 102, -11 + bob, 78, 66);
+    hitch.forEach((animal, i) => {
+      const beat = stride + animal.offset;
+      ctx.save();
+      ctx.translate(animal.x + 39 * animal.scale, animal.y + 33 * animal.scale + Math.sin(beat) * 2.6);
+      ctx.rotate(Math.cos(beat) * .039);
+      ctx.scale(animal.scale, animal.scale);
+      ctx.drawImage(reindeer[i], -39, -33, 78, 66);
+      ctx.restore();
+    });
     ctx.restore();
   }
 
