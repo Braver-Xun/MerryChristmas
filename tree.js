@@ -5,6 +5,7 @@
   const TAU = Math.PI * 2;
   const loopDuration = 4800;
   const clamp = value => Math.max(0, Math.min(1, value));
+  const particleOpacity = opacity => Math.min(1, opacity * 1.18);
   const ease = value => value * value * (3 - 2 * value);
   const palettes = {
     midnight: {
@@ -121,7 +122,7 @@
       p.drift = {
         phaseX: driftRandom() * TAU, phaseY: driftRandom() * TAU,
         xRate: 1 + Math.floor(driftRandom() * 2), yRate: 1 + Math.floor(driftRandom() * 2),
-        xRange: .85 + driftRandom() * 2.4, yRange: .7 + driftRandom() * 1.8
+        xRange: 1.5 * (.85 + driftRandom() * 2.4), yRange: 1.5 * (.7 + driftRandom() * 1.8)
       };
       const opacityBand = Math.min(2, Math.floor((p.opacity - .39) / .2));
       driftGroups[p.ink * 3 + opacityBand].push(p);
@@ -260,9 +261,9 @@
       for (const p of model.points) {
         p.px = pointX(p);
         p.py = pointY(p);
-        p.size = Math.max(.56, p.radius * (1.49 + p.z * .25) * unit);
+        p.size = Math.max(.58, p.radius * (1.54 + p.z * .25) * unit);
         if (drifting && p.drift) continue;
-        base.globalAlpha = p.opacity;
+        base.globalAlpha = particleOpacity(p.opacity);
         base.fillStyle = theme.needles[p.ink];
         base.beginPath();
         base.arc(p.px, p.py, p.size * .5, 0, TAU);
@@ -271,7 +272,7 @@
       base.globalAlpha = 1;
       for (const p of model.bulbs) {
         if (p.z < -.035) continue;
-        glow(base, p.px, p.py, p.size * 3.6, .48);
+        glow(base, p.px, p.py, p.size * 3.6, .54);
       }
       const x = width * .5, y = height * .102;
       const crown = Math.min(height * .037, span * .118);
@@ -286,7 +287,7 @@
       // radius and pace. Batch by pigment and opacity for a light mobile draw.
       for (let i = 0; i < model.driftGroups.length; i++) {
         ctx.fillStyle = theme.needles[Math.floor(i / 3)];
-        ctx.globalAlpha = .49 + .2 * (i % 3);
+        ctx.globalAlpha = particleOpacity(.49 + .2 * (i % 3));
         ctx.beginPath();
         for (const p of model.driftGroups[i]) {
           const m = p.drift;
@@ -324,7 +325,7 @@
         const x = fromX + (p.px - fromX) * settle + arc * span * .20;
         const y = fromY + (p.py - fromY) * settle - Math.abs(arc) * height * .10;
         ctx.fillStyle = theme.needles[settle < .64 ? (i % 6 === 0 ? 5 : 3) : p.ink];
-        ctx.globalAlpha = appear * (.51 + .44 * p.opacity);
+        ctx.globalAlpha = appear * (.51 + .44 * particleOpacity(p.opacity));
         const size = p.size * (1.25 - settle * .25);
         ctx.fillRect(x - size / 2, y - size / 2, size, size);
       }
