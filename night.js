@@ -42,6 +42,74 @@
     ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
 
+  const snowRandom = seeded(241216);
+  const snowflakes = Array.from({length:192}, () => ({
+    x:snowRandom(), y:snowRandom(), offset:snowRandom(),
+    angle:snowRandom() * TAU, depth:snowRandom() ** 1.3
+  }));
+
+  function snowStamp(crystal) {
+    const stamp = document.createElement('canvas');
+    stamp.width = stamp.height = 64;
+    const ink = stamp.getContext('2d');
+    ink.translate(32, 32);
+    const halo = ink.createRadialGradient(0, 0, 0, 0, 0, 32);
+    halo.addColorStop(0, '#fff');
+    halo.addColorStop(.12, 'rgba(255,255,255,.97)');
+    halo.addColorStop(.26, 'rgba(247,251,255,.50)');
+    halo.addColorStop(.5, 'rgba(238,247,255,.13)');
+    halo.addColorStop(1, 'rgba(238,247,255,0)');
+    ink.fillStyle = halo;
+    ink.fillRect(-32, -32, 64, 64);
+    if (crystal) {
+      ink.strokeStyle = 'rgba(252,254,255,.88)';
+      ink.lineWidth = 2.5;
+      ink.lineCap = 'round';
+      ink.beginPath();
+      for (let i = 0; i < 6; i++) {
+        ink.moveTo(0, 0); ink.lineTo(0, -19);
+        ink.moveTo(-4, -14); ink.lineTo(0, -10); ink.lineTo(4, -14);
+        ink.rotate(TAU / 6);
+      }
+      ink.stroke();
+    }
+    return stamp;
+  }
+
+  let snowDot, snowCrystal;
+  function snowfall(ctx, w, h, phase) {
+    if (!snowDot) {
+      snowDot = snowStamp(false);
+      snowCrystal = snowStamp(true);
+    }
+    const count = Math.min(snowflakes.length, Math.max(34, Math.round(w * h / 4100)));
+    const unit = Math.max(.9, Math.min(1.25, Math.min(w, h) / 440));
+    for (let i = 0; i < count; i++) {
+      const flake = snowflakes[i], depth = flake.depth;
+      const age = cycle(phase + flake.offset);
+      // Each flake fades at the ends of its own flight. Their staggered flights
+      // stay continuous at the loop boundary, including in the exported GIF.
+      const fade = Math.min(1, age * 12, (1 - age) * 12);
+      const sway = Math.sin(age * TAU + flake.angle);
+      const size = (5 + depth * 10) * unit;
+      const drift = ((age - .5) * (12 + 25 * depth) + sway * (4 + 9 * depth)) * unit;
+      const fall = age * (94 + 152 * depth) * unit;
+      const x = cycle(flake.x + drift / (w + size)) * (w + size) - size / 2;
+      const y = cycle(flake.y + fall / (h + size)) * (h + size) - size / 2;
+      ctx.globalAlpha = (.53 + .40 * depth) * fade;
+      if (depth > .74) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(flake.angle + sway * .38);
+        ctx.drawImage(snowCrystal, -size / 2, -size / 2, size, size);
+        ctx.restore();
+      } else {
+        ctx.drawImage(snowDot, x - size / 2, y - size / 2, size, size);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
   function rayX(ray, a) {
     return ray.vx * (1 - (1 - a) ** 2.65) * ray.speed + ray.drift * a * a;
   }
@@ -260,6 +328,7 @@
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, width, height);
     const t = cycle(phase);
+    snowfall(ctx, width, height, t);
     ctx.globalCompositeOperation = 'lighter';
     for (const shell of shells) firework(ctx, width, height, t, shell);
     ctx.globalCompositeOperation = 'source-over';
