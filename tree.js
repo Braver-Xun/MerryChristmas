@@ -3,6 +3,7 @@
   'use strict';
 
   const TAU = Math.PI * 2;
+  const formationDuration = 2350;
   const loopDuration = 4800;
   const clamp = value => Math.max(0, Math.min(1, value));
   const particleOpacity = opacity => Math.min(1, opacity * 1.18);
@@ -281,13 +282,13 @@
       glow(base, x, y, crown * .4, .96);
     }
 
-    function drawDriftingNeedles(turn) {
+    function drawDriftingNeedles(turn, opacity) {
       const t = (turn - Math.floor(turn)) * TAU;
       // All paths close after one loop, but each needle has its own phase,
       // radius and pace. Batch by pigment and opacity for a light mobile draw.
       for (let i = 0; i < model.driftGroups.length; i++) {
         ctx.fillStyle = theme.needles[Math.floor(i / 3)];
-        ctx.globalAlpha = particleOpacity(.49 + .2 * (i % 3));
+        ctx.globalAlpha = opacity * particleOpacity(.49 + .2 * (i % 3));
         ctx.beginPath();
         for (const p of model.driftGroups[i]) {
           const m = p.drift;
@@ -302,20 +303,12 @@
       ctx.globalAlpha = 1;
     }
 
-    function drawSettled(turn, returnTime) {
-      ctx.clearRect(0, 0, width, height);
-      ctx.drawImage(still, 0, 0, width, height);
-      if (driftingLayer) drawDriftingNeedles(turn);
-      if (returnTime !== undefined && returning.size) drawReturns(returnTime);
-    }
-
-    function drawFormation(t) {
-      ctx.clearRect(0, 0, width, height);
+    function drawFormation(t, opacity) {
       const launch = 1 - Math.pow(1 - clamp(t / .37), 3);
       const origin = height * .70;
       if (t < .33) glow(ctx, width * .5, origin, Math.max(1, span * (.05 + launch * .31)), (1 - t / .33) * .57);
-      const appear = clamp(t * 17);
-      // One particle in three is visible in flight. Fine needles dissolve in at the landing.
+      const appear = clamp(t * 17) * opacity;
+      // One particle in three is visible in flight.
       for (let i = 0; i < model.points.length; i += 3) {
         const p = model.points[i];
         const settle = ease(clamp((t - .13 - p.delay) / .43));
@@ -329,9 +322,21 @@
         const size = p.size * (1.25 - settle * .25);
         ctx.fillRect(x - size / 2, y - size / 2, size, size);
       }
-      ctx.globalAlpha = ease(clamp((t - .63) / .37));
-      if (ctx.globalAlpha > 0) ctx.drawImage(still, 0, 0, width, height);
       ctx.globalAlpha = 1;
+    }
+
+    function drawTree(turn, formation = 1, returnTime) {
+      ctx.clearRect(0, 0, width, height);
+      // The landing reveals the same moving crown that continues after the gift opens.
+      const crownOpacity = ease(clamp((formation - .63) / .34));
+      if (crownOpacity < 1) drawFormation(formation, 1 - crownOpacity);
+      if (crownOpacity > 0) {
+        ctx.globalAlpha = crownOpacity;
+        ctx.drawImage(still, 0, 0, width, height);
+        ctx.globalAlpha = 1;
+        if (driftingLayer) drawDriftingNeedles(turn, crownOpacity);
+      }
+      if (returnTime !== undefined && returning.size) drawReturns(returnTime);
     }
 
     function settleRequest() {
@@ -350,18 +355,15 @@
       if (phase === 'hidden' || phase === 'destroyed' || document.hidden) return;
       const forming = phase === 'forming';
       const elapsed = now - started;
-      const finished = forming && (elapsed >= 2350 || motion.matches);
+      const finished = forming && (elapsed >= formationDuration || motion.matches);
       if (dirty || finished || now - lastPaint >= 31) {
-        bake((!forming || finished) && !motion.matches);
+        bake(!motion.matches);
         lastPaint = now;
-        if (forming && !finished) drawFormation(clamp(elapsed / 2350));
-        else {
-          if (finished) idleStarted = now;
-          drawSettled((now - idleStarted) / loopDuration, now);
-          if (finished) {
-            phase = 'shown';
-            settleRequest();
-          }
+        const formation = forming && !finished ? clamp(elapsed / formationDuration) : 1;
+        drawTree((now - idleStarted) / loopDuration, formation, now);
+        if (finished) {
+          phase = 'shown';
+          settleRequest();
         }
       }
       if (phase === 'forming' || !motion.matches) schedule();
@@ -414,7 +416,7 @@
       sizeSurfaces(snapshot.width, snapshot.height, 1);
       theme = paletteFor(snapshot.theme);
       bake(true);
-      return {draw: turn => drawSettled(turn), anchor};
+      return {draw: turn => drawTree(turn), anchor};
     }
     const observer = window.ResizeObserver ? new ResizeObserver(resize) : null;
     if (observer) observer.observe(canvas);
@@ -458,6 +460,7 @@
         resize();
         phase = 'forming';
         started = performance.now();
+        idleStarted = motion.matches ? started : started + formationDuration;
         lastPaint = -Infinity;
         const completion = new Promise(resolve => { done = resolve; });
         if (motion.matches && width && height) frame(started);
