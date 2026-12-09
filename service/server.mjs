@@ -10,7 +10,8 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const types = {
   '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8',
   '.js':'text/javascript; charset=utf-8', '.svg':'image/svg+xml',
-  '.webp':'image/webp', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.png':'image/png'
+  '.webp':'image/webp', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.png':'image/png',
+  '.txt':'text/plain; charset=utf-8'
 };
 // Base64 adds four characters per three bytes, plus the names and letter.
 const maxBody = maxPhotos * 4 * Math.ceil(maxPhotoBytes / 3) + 24 * 1024;
@@ -47,6 +48,7 @@ function fileFor(path) {
   if (path === '/') return join(root, 'dist', 'index.html');
   if (path === '/make') return join(root, 'studio', 'editor.html');
   if (path === '/seller') return join(root, 'studio', 'seller.html');
+  if (path === '/video-codec-license.txt') return join(root, 'dist', 'video-codec-license.txt');
   if (/^\/studio\/(?:editor|seller)\.(?:js|css)$/.test(path)) return join(root, path.slice(1));
   if (/^\/[a-z][a-z0-9-]*\.(?:css|js|html)$/.test(path) ||
       /^\/assets\/(?:[\w-]+\/)*[\w-]+\.(?:svg|webp|jpe?g|png)$/.test(path)) {

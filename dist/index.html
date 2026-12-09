@@ -10,16 +10,16 @@
   <meta property="og:description" content="轻轻拆开礼物，看看我们共同的回忆。">
   <title>Noël Post · 有一份圣诞礼物寄给你</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=canopy-12">
+  <link rel="stylesheet" href="style.css?v=mp4-1">
   <link rel="stylesheet" href="ornaments.css?v=canopy-12">
   <script defer src="card-config.js"></script>
   <script defer src="themes.js?v=fixed-sky"></script>
   <script defer src="tree.js?v=canopy-12"></script>
   <script defer src="ornaments.js?v=canopy-12"></script>
   <script defer src="night.js?v=glowing-snow"></script>
-  <script defer src="gif-export.js?v=canopy-12"></script>
+  <script defer src="video-export.js?v=mp4-1"></script>
   <script defer src="card-loader.js?v=canopy-12"></script>
-  <script defer src="app.js?v=canopy-12"></script>
+  <script defer src="app.js?v=mp4-1"></script>
 </head>
 <body data-state="arrival">
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -66,7 +66,7 @@
         <p class="intro" id="intro">今夜，有一份圣诞礼物为你而来。</p>
         <div class="card-actions">
           <button class="primary" id="primary"><svg class="icon"><use href="#i-box"/></svg><span>拆开圣诞礼物</span></button>
-          <button class="secondary" id="export-tree" hidden><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>保存动图</button>
+          <button class="secondary" id="export-tree" hidden><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>保存小视频</button>
         </div>
       </section>
       <div class="stage" id="stage">
@@ -104,20 +104,20 @@
       <button class="paper-return" id="paper-return">收好来信</button>
     </article>
     <section class="export-view" hidden aria-labelledby="export-heading">
-      <h2 id="export-heading">保存圣诞树动图</h2>
+      <h2 id="export-heading">保存圣诞树小视频</h2>
       <p id="export-message" role="status"></p>
       <div id="export-choice" class="export-actions" hidden>
         <button class="primary" id="export-current" type="button">按现在的样子</button>
         <button class="secondary" id="export-all" type="button">挂上全部照片</button>
       </div>
-      <progress id="export-progress" max="1" value="0" aria-label="动图生成进度" hidden></progress>
-      <img id="export-preview" alt="圣诞树与枝头回忆的循环动图" hidden>
+      <progress id="export-progress" max="1" value="0" aria-label="视频生成进度" hidden></progress>
+      <video id="export-preview" controls playsinline webkit-playsinline muted loop preload="metadata" aria-label="圣诞树小视频预览" hidden></video>
       <div id="export-result" class="export-actions" hidden>
-        <a id="export-download" class="primary" download>保存 GIF 原图</a>
-        <button class="secondary" id="export-share" type="button" hidden>分享动图</button>
+        <a id="export-download" class="primary" download>下载 MP4 视频</a>
+        <button class="secondary" id="export-share" type="button" hidden>系统分享</button>
       </div>
-      <button id="export-copy" class="preview-link" type="button" hidden>复制动图预览链接</button>
-      <input id="export-url" type="url" aria-label="动图预览链接" readonly hidden>
+      <button id="export-copy" class="preview-link" type="button" hidden>复制视频预览链接</button>
+      <input id="export-url" type="url" aria-label="视频预览链接" readonly hidden>
       <button class="secondary" id="export-retry" type="button" hidden>重新生成</button>
     </section>
   </div>

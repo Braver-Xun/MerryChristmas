@@ -96,8 +96,8 @@
     else if (editable()) state = '已发布，可修改至 ' + displayDate(order.editUntil) + '。';
     else state = '修改期已结束。你仍可复制收礼链接或撤下贺卡。';
     byId('order-status').textContent = state;
-    byId('terms').textContent = order.expiresAt ? '收礼链接有效至 ' + displayDate(order.expiresAt) + '。有效期内可保存 GIF。' :
-      '首次发布后 7 天内可修改，收礼链接有效 1 年。有效期内随时可保存 GIF。请妥善保管你的制作链接。';
+    byId('terms').textContent = order.expiresAt ? '收礼链接有效至 ' + displayDate(order.expiresAt) + '。有效期内可保存圣诞树小视频。' :
+      '首次发布后 7 天内可修改，收礼链接有效 1 年。有效期内可随时保存圣诞树小视频。请妥善保管你的制作链接。';
     form.hidden = !readable();
     if (!readable()) closePreview();
     updateControls();
