@@ -166,14 +166,40 @@ BEGIN
   END
   $operation$;
 
+  -- PostgREST dispatches functions in public. Only this entry point is exposed;
+  -- its SQL privileges and its signed request role must both authorize the call.
+  CREATE OR REPLACE FUNCTION public.noel_card_rpc(action text, payload jsonb)
+  RETURNS jsonb
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog
+  AS $rpc$
+  DECLARE
+    claims text := nullif(current_setting('request.jwt.claims', true), '');
+    request_role text;
+  BEGIN
+    IF claims IS NOT NULL THEN
+      request_role := (claims::jsonb)->>'role';
+    ELSE
+      request_role := current_setting('request.jwt.claim.role', true);
+    END IF;
+    IF request_role IS DISTINCT FROM 'service_role' THEN
+      RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'A service role API key is required.';
+    END IF;
+    RETURN noel_private.card_operation(action, payload);
+  END
+  $rpc$;
+
   REVOKE ALL ON SCHEMA noel_private FROM PUBLIC;
   REVOKE ALL ON noel_private.cards, noel_private.photos, noel_private.staged_photos FROM PUBLIC;
   REVOKE ALL ON FUNCTION noel_private.card_operation(text, jsonb) FROM PUBLIC;
+  REVOKE ALL ON FUNCTION public.noel_card_rpc(text, jsonb) FROM PUBLIC;
   FOR client_role IN SELECT rolname FROM pg_catalog.pg_roles
       WHERE rolname IN ('anon', 'authenticated', 'service_role') AND rolname <> current_user LOOP
     EXECUTE pg_catalog.format('REVOKE ALL ON SCHEMA noel_private FROM %I', client_role);
     EXECUTE pg_catalog.format('REVOKE ALL ON noel_private.cards, noel_private.photos, noel_private.staged_photos FROM %I', client_role);
     EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION noel_private.card_operation(text, jsonb) FROM %I', client_role);
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.noel_card_rpc(text, jsonb) FROM %I', client_role);
   END LOOP;
+  GRANT EXECUTE ON FUNCTION public.noel_card_rpc(text, jsonb) TO service_role;
+  PERFORM pg_catalog.pg_notify('pgrst', 'reload schema');
 END
 $noel_install$;
