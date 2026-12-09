@@ -1,0 +1,15 @@
+{
+  "name": "noel-post-cards",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {"node": ">=24.12.0"},
+  "scripts": {
+    "start": "node service/server.mjs",
+    "local": "node service/local.mjs",
+    "test": "node --test service/test*.mjs"
+  },
+  "dependencies": {
+    "jpeg-js": "0.4.4",
+    "pg": "^8.16.3"
+  }
+}

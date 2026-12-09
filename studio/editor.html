@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#101318">
+  <title>制作圣诞贺卡 · Noël Post</title>
+  <link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/studio/editor.css">
+  <script defer src="/themes.js"></script>
+  <script defer src="/studio/editor.js"></script>
+</head>
+<body>
+  <div class="desk">
+    <header class="masthead"><span class="wordmark" lang="fr">Noël Post</span><span>圣诞邮局</span></header>
+    <main>
+      <div class="heading"><h1>写一张圣诞贺卡</h1><p id="order-status" role="status">正在打开制作链接…</p></div>
+      <section id="sharing" class="receipt" hidden aria-labelledby="receipt-heading">
+        <h2 id="receipt-heading">收礼链接</h2>
+        <p>把这条链接发给收礼人，拿到链接的人都可以看贺卡和照片。</p>
+        <div class="link-row"><input type="url" readonly id="share-url" aria-label="收礼链接"><button type="button" class="gold" id="copy-link">复制收礼链接</button></div>
+        <p id="copy-status" role="status"></p>
+      </section>
+      <form id="editor" hidden>
+        <div class="columns">
+          <section class="letter" aria-labelledby="letter-heading">
+            <div class="paper-head"><h2 id="letter-heading">圣诞来信</h2><img src="/assets/postmark.svg" alt="" width="100" height="60"></div>
+            <label for="recipient">收件人</label><input id="recipient" name="recipient" placeholder="对方的昵称" required maxlength="40" autocomplete="off">
+            <label for="message">祝福语</label><textarea id="message" name="message" rows="6" placeholder="写下想在圣诞夜说的话…" required maxlength="1200"></textarea>
+            <div class="signature"><label for="sender">署名</label><input id="sender" name="sender" placeholder="你的名字" required maxlength="40" autocomplete="off"></div>
+          </section>
+          <div class="details">
+            <section aria-labelledby="photos-title">
+              <div class="section-head"><h2 id="photos-title">树上的照片</h2><span id="photo-count">0 / 12</span></div>
+              <p class="note" id="photo-note">选 3–12 张照片，每一张都会藏进树上的礼物盒。<a href="/hanging.html" target="_blank" rel="noopener noreferrer" style="color:inherit;text-underline-offset:.2em">查看各数量挂位</a></p>
+              <ol id="photo-list" class="photos" aria-label="照片顺序"></ol>
+              <button type="button" class="upload" id="choose-photos" aria-describedby="photo-note"><span aria-hidden="true">＋</span> 添加照片</button>
+              <input type="file" id="photos" accept="image/*" multiple hidden>
+              <p id="photo-status" class="note" role="status"></p>
+            </section>
+            <fieldset class="palette"><legend>圣诞树配色</legend><div id="theme-choices"></div></fieldset>
+          </div>
+        </div>
+        <div class="dispatch">
+          <p class="terms" id="terms">首次发布后 7 天内可修改，收礼链接有效 1 年。有效期内随时可保存 GIF。请妥善保管你的制作链接。</p>
+          <div class="actions"><button id="preview" type="button">预览贺卡</button><button id="publish" type="submit" class="gold">发布贺卡</button></div>
+        </div>
+      </form>
+      <div id="notice" role="status" tabindex="-1"></div>
+      <button type="button" id="reload-order" hidden>重新读取订单</button>
+      <section id="management" hidden>
+        <button type="button" class="subtle" id="revoke">撤下贺卡</button>
+        <div id="revoke-panel" hidden><p>撤下后，收礼链接将失效，云端贺卡和照片将删除。已经保存的 GIF 可以继续查看。</p>
+          <div class="actions"><button type="button" id="cancel-revoke">保留贺卡</button><button type="button" id="confirm-revoke" class="danger">确认撤下</button></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="preview-dialog" aria-labelledby="preview-heading">
+    <div class="preview-top"><span id="preview-heading">收礼人视角</span><button type="button" id="close-preview">返回制作页</button></div>
+    <div id="preview-host"></div>
+  </dialog>
+</body>
+</html>

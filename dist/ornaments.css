@@ -1,0 +1,141 @@
+.ornament-library {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#ornaments .ornament {
+  --cord-length: clamp(6px, .65vw, 10px);
+  --gift-width: clamp(38px, 3vw, 49px);
+  --print-width: clamp(28px, 2.35vw, 38px);
+  width: max(44px, var(--gift-width));
+  height: max(48px, calc(var(--cord-length) + var(--gift-width) * 1.12));
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  transform: translate(-50%, var(--ornament-dip, 0px));
+  scale: 1;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+
+#ornaments .ornament::before { content: none; }
+
+#ornaments:is([data-count="7"],[data-count="8"],[data-count="9"],[data-count="10"],[data-count="11"],[data-count="12"]) .ornament {
+  --gift-width: clamp(31px, 2.7vw, 44px);
+  --print-width: clamp(26px, 2.25vw, 36px);
+}
+#ornaments:is([data-count="10"],[data-count="11"],[data-count="12"]) .ornament {
+  --gift-width: clamp(28px, 2.4vw, 38px);
+}
+
+/* Reserve enough vertical branch separation even in a short phone viewport.
+   The 44px touch target stays available around the smaller glass ornaments. */
+@media (max-width: 700px) {
+  .stage[data-count] {min-height:278px;}
+  .stage:is([data-count="5"],[data-count="6"]) {min-height:312px;}
+  .stage:is([data-count="7"],[data-count="8"],[data-count="9"],[data-count="10"]) {min-height:359px;}
+}
+.stage:is([data-count="11"],[data-count="12"]) {min-height:421px;}
+@media (max-width:340px) {
+  #ornaments[data-count="6"] .ornament {--gift-width:32px;}
+}
+
+.ornament-hanging {
+  display: block;
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--tilt, 0deg));
+  transform-origin: 50% 0%;
+  pointer-events: none;
+}
+
+.ornament-hanging::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: calc(var(--cord-length) + 2px);
+  transform: translateX(-50%);
+  background: linear-gradient(var(--gold), var(--ornament) 65%, #fff3dd);
+}
+
+.ornament-body {
+  position: absolute;
+  display: block;
+  pointer-events: auto;
+  top: var(--cord-length);
+  left: 50%;
+  width: var(--gift-width);
+  transform: translateX(-50%);
+  transform-origin: 50% 0%;
+  transition: scale .18s ease-out;
+}
+
+.ornament-body svg {
+  display: block;
+  height: auto;
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1.6px rgba(6, 10, 16, .67));
+}
+
+.ornament.keepsake .ornament-body {
+  top: calc(var(--cord-length) + 4px);
+  width: var(--print-width);
+  aspect-ratio: .81;
+  background: #f8f1df;
+  box-sizing: border-box;
+  padding: 2px 2px 6px;
+  border: 1px solid #fffae9;
+  box-shadow: 0 1.5px 3px #090c1394;
+}
+
+/* The metal loop and tiny pin stay in front of the print. */
+.ornament.keepsake .ornament-body::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  width: 3px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  transform: translateX(-50%);
+  z-index: 1;
+}
+
+.ornament.keepsake .ornament-body::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: radial-gradient(at 35% 30%, #fff, var(--gold) 42%, var(--ornament));
+}
+
+.ornament.keepsake .ornament-body img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+  background: transparent;
+  filter: none;
+}
+
+@media (hover: hover) {
+  .ornament:hover .ornament-body { scale: 1.055; }
+}
+
+.ornament:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ornament-hanging, .ornament-body { transition: none; }
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="280" viewBox="0 0 320 280">
+  <title>金色圣诞铃</title>
+  <rect width="320" height="280" fill="#50363b"/>
+  <rect x="13" y="13" width="294" height="254" rx="2" fill="none" stroke="#b98c89" opacity=".55"/>
+  <g fill="#f6e1a9"><path d="m56 45 2 6 6 2-6 2-2 6-2-6-6-2 6-2Zm197 169 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/>
+    <circle cx="78" cy="190" r="1.6"/><circle cx="255" cy="71" r="1.8"/><circle cx="93" cy="59" r="1.3"/><circle cx="219" cy="52" r="1.2"/><circle cx="210" cy="230" r="1.6"/></g>
+  <path d="M129 152q8-8 8-30c0-36 48-36 48 0q0 22 8 30l9 12h-82Z" fill="#f3ce92"/><path d="M151 171q9 16 18 0m-14-77q-3-14 6-14t6 14" fill="none" stroke="#f3ce92" stroke-width="5" stroke-linecap="round"/>
+</svg>

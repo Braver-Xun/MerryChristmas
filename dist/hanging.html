@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>礼盒挂位预览 · Noël Post</title>
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="style.css?v=canopy-12">
+  <link rel="stylesheet" href="ornaments.css?v=canopy-12">
+  <style>
+    .layout-page{max-width:980px;margin:auto;padding:0 clamp(16px,5vw,54px) 32px}
+    .layout-brand{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding:20px 0;color:var(--gold);font-size:13px}
+    .layout-brand span:first-child{font:30px/1 Georgia,serif;color:var(--cream)}
+    .layout-main{display:grid;grid-template-columns:minmax(220px,.85fr) minmax(0,1.25fr);gap:clamp(20px,4vw,48px);min-height:0;padding:30px 0;align-items:center;overflow:visible}
+    .layout-main h1{font:500 clamp(27px,3.4vw,42px)/1.3 "Songti SC","SimSun",serif;letter-spacing:.04em;margin:0 0 12px}
+    .layout-main p{margin:0 0 24px;color:#c1b8a8;font-size:14px;line-height:1.7}
+    .counts{margin:0;padding:0;border:0;min-width:0}
+    .counts legend{padding:0 0 10px;font-size:14px;color:var(--cream)}
+    .count-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+    .count-grid label{position:relative;cursor:pointer}
+    .count-grid input{position:absolute;opacity:0;width:1px;height:1px}
+    .count-grid span{display:grid;place-items:center;height:42px;border:1px solid #473d2d;border-radius:4px;color:#e5dbc8;font:19px Georgia,serif}
+    .count-grid input:checked+span{background:#eed8af;color:#242018;border-color:#eed8af}
+    .count-grid input:focus-visible+span{outline:2px solid white;outline-offset:2px}
+    .layout-figure{margin:0;min-width:0;border-block:1px solid var(--line)}
+    .layout-figure .stage{width:100%;margin:0;max-height:none;min-height:421px;height:auto;aspect-ratio:1/1.06}
+    .layout-figure figcaption{text-align:center;color:var(--gold);font-size:14px;min-height:2.5em}
+    .layout-figure .ornament{animation:none}
+    .layout-figure .ornament[aria-pressed=true]{outline:1px solid var(--gold);outline-offset:2px;border-radius:6px}
+    @media(max-width:700px){
+      .layout-main{display:flex;gap:18px;padding:26px 0}
+      .layout-main p{margin-bottom:14px}
+      .layout-figure{width:min(100%,440px);align-self:center}
+    }
+  </style>
+  <script defer src="tree.js?v=canopy-12"></script>
+  <script defer src="ornaments.js?v=canopy-12"></script>
+  <script defer src="hanging.js?v=canopy-12"></script>
+</head>
+<body class="layout-page">
+  <div class="layout-brand"><span lang="fr">Noël Post</span><span>圣诞邮局</span></div>
+  <main class="layout-main">
+    <section>
+      <h1>礼盒挂位预览</h1>
+      <p>选择照片数量看挂法。轻点礼盒，可查看它对应第几张照片。</p>
+      <fieldset class="counts"><legend>照片数量</legend><div class="count-grid" id="counts"></div></fieldset>
+    </section>
+    <figure class="layout-figure">
+      <div class="stage" id="stage"><canvas id="tree" aria-hidden="true"></canvas><div id="ornaments"></div></div>
+      <figcaption id="arrangement" aria-live="polite"></figcaption>
+    </figure>
+  </main>
+</body>
+</html>
