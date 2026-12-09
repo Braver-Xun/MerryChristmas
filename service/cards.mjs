@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import jpeg from 'jpeg-js';
 import { openStore } from './store.mjs';
+import { openCloudbaseRpc } from './cloudbase.mjs';
 
 const themes = new Set(['midnight','rose','sage','cherry','glacier','iris','amber']);
 export const maxPhotoBytes = 400 * 1024;
@@ -97,7 +98,65 @@ function editFor(row, time) {
   };
 }
 
-export async function openCards({dataDir, databaseUrl, now = Date.now}) {
+async function cloudCards(connection, now) {
+  const rpc = await openCloudbaseRpc(connection);
+  const keyFor = editToken => digest(validToken(editToken));
+  async function readEdit(key) {
+    const row = await rpc('edit', {key});
+    if (!row) fail(404, '未找到这张制作单，请核对制作链接。');
+    return row;
+  }
+  return {
+    async issue() {
+      const editToken = token();
+      await rpc('issue', {key:keyFor(editToken)});
+      return {editToken};
+    },
+    async getEdit(editToken) {
+      return editFor(await readEdit(keyFor(editToken)), now());
+    },
+    async publish(editToken, input) {
+      const key = keyFor(editToken);
+      const {config, added} = submission(input);
+      const batch = token();
+      // Transfer one compressed photo per request, then publish all changes atomically.
+      try {
+        for (const {id, content} of added) {
+          await rpc('stage', {key, batch, id, content:content.toString('base64')});
+        }
+        const row = await rpc('publish', {key, batch, revision:input.revision, config, viewToken:token()});
+        return editFor(row, now());
+      } catch (error) {
+        if (added.length) {
+          try { await rpc('discard', {key, batch}); }
+          catch { /* The periodic database sweep also removes abandoned uploads. */ }
+        }
+        throw error;
+      }
+    },
+    async getView(viewToken) {
+      const row = await rpc('view', {token:validToken(viewToken)});
+      assertVisible(row, now());
+      return {config:configFor(row), expiresAt:row.expires_at};
+    },
+    async photo(viewToken, id) {
+      validToken(viewToken);
+      if (typeof id !== 'string' || !photoId.test(id)) fail(404, '未找到照片。');
+      const row = await rpc('photo', {token:viewToken, id});
+      assertVisible(row, now());
+      if (!row.content) fail(404, '未找到照片。');
+      return Buffer.from(row.content, 'base64');
+    },
+    async revoke(editToken) {
+      return editFor(await rpc('revoke', {key:keyFor(editToken)}), now());
+    },
+    cleanup: () => rpc('cleanup'),
+    close: async () => {}
+  };
+}
+
+export async function openCards({dataDir, databaseUrl, cloudbase, now = Date.now}) {
+  if (cloudbase) return cloudCards(cloudbase, now);
   const store = await openStore({dataDir,databaseUrl});
   const clock = () => Number(now());
   async function findEdit(db, key, lock = false) {

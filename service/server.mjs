@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openCards, maxPhotos, maxPhotoBytes } from './cards.mjs';
+import { cloudbaseConnection } from './cloudbase.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const types = {
@@ -123,10 +124,11 @@ export async function start(env = process.env) {
   if (!adminToken || adminToken.length < 24 || adminToken.length > 256 || /\s/.test(adminToken)) {
     throw new Error('请设置 24 到 256 个非空白字符的 NOEL_ADMIN_TOKEN。');
   }
-  if (env.NODE_ENV === 'production' && !env.DATABASE_URL && !env.NOEL_DATA_DIR) {
-    throw new Error('正式服务需要 DATABASE_URL，或指向持久磁盘的 NOEL_DATA_DIR。');
+  const cloudbase = env.DATABASE_URL || env.NOEL_DATA_DIR ? null : cloudbaseConnection(env);
+  if (env.NODE_ENV === 'production' && !env.DATABASE_URL && !env.NOEL_DATA_DIR && !cloudbase) {
+    throw new Error('请在云托管环境变量中开启「API Key 设置」，选择本环境的服务端 API Key，并填写 NOEL_CLOUDBASE_ENV_ID。也可使用 DATABASE_URL 或挂载持久磁盘后的 NOEL_DATA_DIR。');
   }
-  const cards = await openCards({dataDir:env.NOEL_DATA_DIR || join(root, '.local'), databaseUrl:env.DATABASE_URL});
+  const cards = await openCards({dataDir:env.NOEL_DATA_DIR || join(root, '.local'), databaseUrl:env.DATABASE_URL, cloudbase});
   const server = cardServer({cards, adminToken, publicOrigin:env.PUBLIC_ORIGIN});
   try {
     await cards.cleanup();
